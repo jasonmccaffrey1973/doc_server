@@ -105,3 +105,83 @@ test('dataGridFacets rejects disallowed fields', function () {
     $response->assertOk()
         ->assertJsonStructure(['errors']);
 });
+
+test('user selection modes support include, exclude, matching search, and none', function () {
+    User::factory()->create(['name' => 'Pat Smith', 'username' => 'pat1', 'email' => 'pat1@example.com']);
+    User::factory()->create(['name' => 'Pat Jones', 'username' => 'pat2', 'email' => 'pat2@example.com']);
+    User::factory()->create(['name' => 'Alice Smith', 'username' => 'alice', 'email' => 'alice@example.com']);
+
+    $query = '
+        query UsersMeta($selections: [DataGridSelectionInput!]) {
+            usersMeta(selections: $selections) {
+                filteredCount
+            }
+        }
+    ';
+
+    $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['selections' => [[
+            'field' => 'name',
+            'includeValues' => ['Alice Smith'],
+        ]]],
+    ])->assertOk()->assertJsonPath('data.usersMeta.filteredCount', 1);
+
+    $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['selections' => [[
+            'field' => 'name',
+            'includeAll' => true,
+            'excludeValues' => ['Pat Smith'],
+        ]]],
+    ])->assertOk()->assertJsonPath('data.usersMeta.filteredCount', 2);
+
+    $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['selections' => [[
+            'field' => 'name',
+            'includeSearches' => ['pat'],
+        ]]],
+    ])->assertOk()->assertJsonPath('data.usersMeta.filteredCount', 2);
+
+    $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['selections' => [[
+            'field' => 'name',
+            'none' => true,
+        ]]],
+    ])->assertOk()->assertJsonPath('data.usersMeta.filteredCount', 0);
+});
+
+test('dataGridFacets applies other field selections but excludes the requested facet selection', function () {
+    User::factory()->create(['name' => 'Pat Smith', 'username' => 'pat1', 'email' => 'pat1@example.com']);
+    User::factory()->create(['name' => 'Pat Smith', 'username' => 'pat2', 'email' => 'pat2@example.com']);
+    User::factory()->create(['name' => 'Alice Jones', 'username' => 'alice', 'email' => 'alice@example.com']);
+
+    $query = '
+        query DataGridFacets($fields: [String!]!, $selections: [DataGridSelectionInput!]) {
+            dataGridFacets(fields: $fields, selections: $selections) {
+                field
+                totalCount
+                options { value count }
+            }
+        }
+    ';
+
+    $response = $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => [
+            'fields' => ['name', 'email'],
+            'selections' => [[
+                'field' => 'name',
+                'includeValues' => ['Pat Smith'],
+            ]],
+        ],
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.dataGridFacets.0.totalCount', 2)
+        ->assertJsonPath('data.dataGridFacets.1.totalCount', 2)
+        ->assertJsonPath('data.dataGridFacets.1.options.0.value', 'pat1@example.com')
+        ->assertJsonPath('data.dataGridFacets.1.options.0.count', 1);
+});

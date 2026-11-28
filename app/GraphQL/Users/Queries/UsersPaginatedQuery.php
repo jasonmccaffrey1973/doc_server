@@ -28,6 +28,7 @@ class UsersPaginatedQuery
     public function __invoke(mixed $root, array $args, mixed $context, ResolveInfo $resolveInfo): Builder
     {
         $query = self::applySearchAndFilters(User::query(), $args);
+        $hasStableOrder = false;
 
         // Apply sorting if provided
         if (! empty($args['sort']) && is_array($args['sort']) && ! empty($args['sort']['field'])) {
@@ -41,7 +42,13 @@ class UsersPaginatedQuery
             $direction = $args['sort']['direction'] ?? 'ASC';
             if ($column) {
                 $query->orderBy($column, $direction);
+                $query->orderBy('id', $direction);
+                $hasStableOrder = true;
             }
+        }
+
+        if (! $hasStableOrder) {
+            $query->orderBy('id');
         }
 
         return $query;
@@ -87,6 +94,64 @@ class UsersPaginatedQuery
 
             foreach ($groupedFilters as $column => $values) {
                 $query->whereIn($column, $values);
+            }
+        }
+
+        if (! empty($args['selections']) && is_array($args['selections'])) {
+            foreach ($args['selections'] as $selection) {
+                if (! is_array($selection) || empty($selection['field'])) {
+                    continue;
+                }
+
+                $field = (string) $selection['field'];
+                $column = self::FILTERABLE_FIELDS[$field] ?? null;
+                if ($column === null) {
+                    throw ValidationException::withMessages([
+                        'selections' => ["Invalid selection field: {$field}."],
+                    ]);
+                }
+
+                if (! empty($selection['none'])) {
+                    $query->whereRaw('1 = 0');
+
+                    continue;
+                }
+
+                $includeAll = (bool) ($selection['includeAll'] ?? false);
+                $includeValues = array_values(array_unique($selection['includeValues'] ?? []));
+                $includeSearches = array_values(array_unique(array_filter(
+                    $selection['includeSearches'] ?? [],
+                    static fn (mixed $value): bool => is_string($value) && trim($value) !== ''
+                )));
+                $excludeValues = array_values(array_unique($selection['excludeValues'] ?? []));
+
+                if (! $includeAll) {
+                    $query->where(function (Builder $selectionQuery) use ($column, $includeValues, $includeSearches): void {
+                        $hasInclude = false;
+                        if ($includeValues !== []) {
+                            $selectionQuery->whereIn($column, $includeValues);
+                            $hasInclude = true;
+                        }
+
+                        foreach ($includeSearches as $search) {
+                            $pattern = "%{$search}%";
+                            if ($hasInclude) {
+                                $selectionQuery->orWhereLike($column, $pattern, caseSensitive: false);
+                            } else {
+                                $selectionQuery->whereLike($column, $pattern, caseSensitive: false);
+                                $hasInclude = true;
+                            }
+                        }
+
+                        if (! $hasInclude) {
+                            $selectionQuery->whereRaw('1 = 0');
+                        }
+                    });
+                }
+
+                if ($excludeValues !== []) {
+                    $query->whereNotIn($column, $excludeValues);
+                }
             }
         }
 

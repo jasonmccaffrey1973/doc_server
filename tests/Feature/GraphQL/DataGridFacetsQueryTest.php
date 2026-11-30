@@ -5,6 +5,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function () {
+    config(['admin.user_emails' => ['admin@example.test']]);
+
+    $admin = new User;
+    $admin->forceFill(['email' => 'admin@example.test']);
+    $this->actingAs($admin, 'sanctum');
+});
+
 test('dataGridFacets returns distinct options with counts and excludes each facet own filter', function () {
     User::factory()->create(['name' => 'Pat Smith', 'username' => 'pat1', 'email' => 'pat1@example.com']);
     User::factory()->create(['name' => 'Pat Smith', 'username' => 'pat2', 'email' => 'pat2@example.com']);
@@ -184,4 +192,26 @@ test('dataGridFacets applies other field selections but excludes the requested f
         ->assertJsonPath('data.dataGridFacets.1.totalCount', 2)
         ->assertJsonPath('data.dataGridFacets.1.options.0.value', 'pat1@example.com')
         ->assertJsonPath('data.dataGridFacets.1.options.0.count', 1);
+});
+
+test('dataGridFacets rejects resources without a registered provider', function () {
+    $query = '
+        query DataGridFacets($fields: [String!]!, $resource: String) {
+            dataGridFacets(fields: $fields, resource: $resource) {
+                field
+                options { value count }
+            }
+        }
+    ';
+
+    $response = $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => [
+            'fields' => ['name'],
+            'resource' => 'courses',
+        ],
+    ]);
+
+    $response->assertOk()
+        ->assertJsonStructure(['errors']);
 });

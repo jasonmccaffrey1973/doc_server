@@ -1,7 +1,22 @@
-type User {
+type UserActivity {
   id: ID!
-  name: String!
-  email: String!
+  user_id: ID!
+  activity_type: String!
+  path: String
+  route_name: String
+  method: String
+  ip_address: String
+  user_agent: String
+  metadata: JSON
+  response_status: Int
+  response_time_ms: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+extend type User {
+  two_factor_confirmed_at: DateTime
+  activities: [UserActivity!]! @hasMany
 }
 
 type UsersMeta {

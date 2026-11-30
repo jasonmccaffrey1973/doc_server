@@ -234,14 +234,18 @@ For copy/paste request examples and workflow order, see `graphql/graphiql-exampl
 
 ## Testing
 
-Run the test suite with:
+Laravel tests use PostgreSQL against a dedicated `doc_wrapper_test` database, separate from the application database.
+
+Start the local test database and run the suite:
 
 ```bash
+docker compose up -d postgres_test
 php artisan test
 ```
 
-The project also includes Pest, PHPStan, and frontend lint/type checks to keep the codebase consistent.
+The test service listens on port `5433`; `phpunit.xml` selects that connection by default. CI starts its own PostgreSQL service and overrides the port to `5432`. Test migrations and data stay isolated from the development `doc_wrapper` database.
 
+The project also includes Pest, PHPStan, and frontend lint/type checks to keep the codebase consistent.
 ## Environment Notes
 
 Typical Laravel environment variables apply. Common ones include:

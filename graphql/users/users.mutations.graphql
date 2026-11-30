@@ -1,0 +1,21 @@
+input AdminCreateUserInput {
+  name: String!
+  username: String!
+  email: String!
+  password: String!
+  password_confirmation: String!
+}
+
+input AdminUpdateUserInput {
+  name: String!
+  username: String!
+  email: String!
+}
+
+extend type Mutation {
+  createAdminUser(input: AdminCreateUserInput!): User!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\CreateAdminUserMutation")
+
+  updateAdminUser(id: ID!, input: AdminUpdateUserInput!): User!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\UpdateAdminUserMutation")
+}

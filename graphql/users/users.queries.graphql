@@ -1,4 +1,5 @@
 extend type Query {
+  user(id: ID!): User @field(resolver: "App\\GraphQL\\Users\\Queries\\UserQuery")
   users(
     after: String
     first: Int

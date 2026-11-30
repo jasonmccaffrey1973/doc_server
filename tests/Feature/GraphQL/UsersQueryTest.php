@@ -5,6 +5,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function () {
+    config(['admin.user_emails' => ['admin@example.test']]);
+
+    $admin = new User;
+    $admin->forceFill(['email' => 'admin@example.test']);
+    $this->actingAs($admin, 'sanctum');
+});
+
 test('users and usersMeta search is case-insensitive', function () {
     User::factory()->create([
         'name' => 'Pat Smith',
@@ -89,4 +97,43 @@ test('users and usersMeta combine values within a field with OR and across field
         ->assertJsonPath('data.users.edges.0.node.email', 'lang.cathrine@example.com')
         ->assertJsonPath('data.usersMeta.totalCount', 3)
         ->assertJsonPath('data.usersMeta.filteredCount', 1);
+});
+
+test('user query returns a single user and metadata by ID', function () {
+    $user = User::factory()->create([
+        'name' => 'Jane Doe',
+        'username' => 'janedoe',
+        'email' => 'jane@example.com',
+    ]);
+
+    $query = '
+        query GetUser($id: ID!) {
+            user(id: $id) {
+                id
+                name
+                username
+                email
+                email_verified_at
+                two_factor_confirmed_at
+                created_at
+                updated_at
+                activities {
+                    id
+                    activity_type
+                }
+            }
+        }
+    ';
+
+    $response = $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['id' => $user->id],
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.user.id', $user->id)
+        ->assertJsonPath('data.user.name', 'Jane Doe')
+        ->assertJsonPath('data.user.username', 'janedoe')
+        ->assertJsonPath('data.user.email', 'jane@example.com')
+        ->assertJsonPath('data.user.activities', []);
 });

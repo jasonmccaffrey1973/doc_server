@@ -2,6 +2,7 @@
 
 namespace App\GraphQL\Users\Queries;
 
+use App\GraphQL\Users\UserAdministrationAuthorizer;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -25,8 +26,12 @@ class UsersPaginatedQuery
      *
      * @param  array<string, mixed>  $args
      */
+    public function __construct(private readonly UserAdministrationAuthorizer $authorizer) {}
+
     public function __invoke(mixed $root, array $args, mixed $context, ResolveInfo $resolveInfo): Builder
     {
+        $this->authorizer->authorize();
+
         $query = self::applySearchAndFilters(User::query(), $args);
         $hasStableOrder = false;
 

@@ -17,6 +17,9 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        $rules = $this->profileRules((string) $this->user()->id);
+        $rules['username'] = ['sometimes', ...array_slice($rules['username'], 1)];
+
+        return $rules;
     }
 }

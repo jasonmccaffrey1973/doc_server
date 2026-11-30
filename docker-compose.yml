@@ -17,5 +17,24 @@ services:
       timeout: 5s
       retries: 10
 
+  postgres_test:
+    image: postgres:16
+    container_name: doc_wrapper_postgres_test
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: doc_wrapper_test
+      POSTGRES_USER: doc_wrapper_test
+      POSTGRES_PASSWORD: doc_wrapper_test
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U doc_wrapper_test -d doc_wrapper_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   postgres_data:
+  postgres_test_data:

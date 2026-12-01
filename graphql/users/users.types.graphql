@@ -17,6 +17,8 @@ type UserActivity {
 extend type User {
   two_factor_confirmed_at: DateTime
   activities: [UserActivity!]! @hasMany
+  organizationMemberships: [UserOrganization!]! @hasMany(relation: "organizationMemberships")
+  userMeta: [UserMeta!]! @field(resolver: "App\\GraphQL\\Users\\Queries\\UserMetadataQuery")
 }
 
 type UsersMeta {

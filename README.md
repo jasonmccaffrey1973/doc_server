@@ -133,7 +133,8 @@ See the following docs for more detail:
 The GraphQL schema is organized into modular domain directories under `graphql/` and imported into `graphql/schema.graphql`:
 
 - `graphql/common/`: Shared scalar types (`DateTime`, `JSON`, `Upload`) and DataGrid facet queries (`dataGridFacets`)
-- `graphql/users/`: User listing (`users`), metadata (`usersMeta`), and sort/filter inputs
+- `graphql/users/`: User administration, repeatable user metadata (`user_meta`), listing (`users`), and sort/filter inputs
+- `graphql/organizations/`: Organizations and user organization memberships
 - `graphql/auth/`: User queries, authentication mutations (`login`, `logout`, `register`, `me`)
 - `graphql/navigation/`: Navigation link queries
 - `graphql/courses/`: LMS authoring queries and mutations (courses, chapters, lessons)
@@ -231,6 +232,16 @@ query DataGridFacets(
 Open GraphiQL (`/graphiql`) to explore the API during development.
 
 For copy/paste request examples and workflow order, see `graphql/graphiql-examples.md`.
+
+#### User metadata and organizations
+
+- `user_meta` stores repeatable user-defined values as PostgreSQL `JSONB`, keyed by `meta_key` and ordered by `position`. Use it for optional details such as multiple phone numbers or addresses. It is intentionally flexible; fields that need frequent relational filtering should use dedicated tables.
+- `organizations` stores organization names, optional unique slugs, and descriptions. `user_organizations` links users to organizations, with optional membership `role` and `title`; each user can have one membership row per organization.
+- GraphQL queries: `userMetadata(user_id)`, `User.userMeta`, `organizations`, `organization(id)`.
+- GraphQL mutations: `createUserMeta`, `updateUserMeta`, `deleteUserMeta`, `createOrganization`, `updateOrganization`, `deleteOrganization`, `assignUserToOrganization`, and `removeUserFromOrganization`.
+- These user administration, metadata, and organization operations require an authenticated Sanctum user whose email is listed in the backend `ADMIN_USER_EMAILS` environment variable. The allow-list is empty by default, so configure it before using these operations. For example: `ADMIN_USER_EMAILS=admin@example.com,another-admin@example.com`.
+- The migrations are applied with the normal `php artisan migrate` command. Deleting a user or organization cascades its metadata or membership rows.
+- GraphiQL at `/graphiql` targets `/graphql` and reads the active Lighthouse schema through introspection. The added operations appear in its documentation explorer; no separate GraphiQL schema file or setting needs updating.
 
 ## Testing
 

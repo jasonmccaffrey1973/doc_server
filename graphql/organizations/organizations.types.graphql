@@ -1,0 +1,21 @@
+type Organization {
+  id: ID!
+  name: String!
+  slug: String
+  description: String
+  memberships: [UserOrganization!]! @hasMany(relation: "memberships")
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type UserOrganization {
+  id: ID!
+  user_id: ID!
+  organization_id: ID!
+  role: String
+  title: String
+  user: User! @belongsTo(relation: "user")
+  organization: Organization! @belongsTo(relation: "organization")
+  created_at: DateTime!
+  updated_at: DateTime!
+}

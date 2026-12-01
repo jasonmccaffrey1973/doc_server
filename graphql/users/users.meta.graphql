@@ -1,0 +1,37 @@
+type UserMeta {
+  id: ID!
+  user_id: ID!
+  meta_key: String!
+  meta_value: JSON!
+  position: Int!
+  user: User! @belongsTo(relation: "user")
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+extend type Query {
+  userMetadata(user_id: ID!): [UserMeta!]!
+    @field(resolver: "App\\GraphQL\\Users\\Queries\\UserMetadataQuery")
+}
+
+input CreateUserMetaInput {
+  user_id: ID!
+  meta_key: String!
+  meta_value: JSON!
+  position: Int
+}
+
+input UpdateUserMetaInput {
+  meta_key: String
+  meta_value: JSON
+  position: Int
+}
+
+extend type Mutation {
+  createUserMeta(input: CreateUserMetaInput!): UserMeta!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\CreateUserMetaMutation")
+  updateUserMeta(id: ID!, input: UpdateUserMetaInput!): UserMeta!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\UpdateUserMetaMutation")
+  deleteUserMeta(id: ID!): Boolean!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\DeleteUserMetaMutation")
+}

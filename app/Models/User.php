@@ -135,4 +135,16 @@ class User extends Authenticatable implements PasskeyUser
     {
         return $this->hasMany(UserActivity::class);
     }
+
+    /** Get the user's organization memberships. */
+    public function organizationMemberships(): HasMany
+    {
+        return $this->hasMany(UserOrganization::class);
+    }
+
+    /** Get the user's repeatable metadata values. */
+    public function userMeta(): HasMany
+    {
+        return $this->hasMany(UserMeta::class);
+    }
 }

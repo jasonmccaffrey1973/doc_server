@@ -1,0 +1,18 @@
+input OrganizationInput {
+  name: String!
+  slug: String
+  description: String
+}
+
+extend type Mutation {
+  createOrganization(input: OrganizationInput!): Organization!
+    @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\CreateOrganizationMutation")
+  updateOrganization(id: ID!, input: OrganizationInput!): Organization!
+    @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\UpdateOrganizationMutation")
+  deleteOrganization(id: ID!): Boolean!
+    @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\DeleteOrganizationMutation")
+  assignUserToOrganization(user_id: ID!, organization_id: ID!, role: String, title: String): UserOrganization!
+    @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\AssignUserToOrganizationMutation")
+  removeUserFromOrganization(user_id: ID!, organization_id: ID!): Boolean!
+    @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\RemoveUserFromOrganizationMutation")
+}

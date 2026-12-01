@@ -70,6 +70,98 @@ query Me {
 }
 ```
 
+## User metadata and organizations
+
+The following operations use the admin API. Include a bearer token for a user whose email is configured in `ADMIN_USER_EMAILS`; otherwise the server rejects the request. Metadata values are JSON and the same `meta_key` can be used for multiple rows.
+
+### Create and list repeatable user metadata
+
+```graphql
+mutation AddPhone($input: CreateUserMetaInput!) {
+  createUserMeta(input: $input) {
+    id
+    user_id
+    meta_key
+    meta_value
+    position
+  }
+}
+```
+
+Variables:
+
+```json
+{
+  "input": {
+    "user_id": "USER_UUID",
+    "meta_key": "phone",
+    "meta_value": {
+      "number": "+1-555-0100",
+      "type": "mobile",
+      "primary": true
+    },
+    "position": 0
+  }
+}
+```
+
+```graphql
+query UserDetails($userId: ID!) {
+  userMetadata(user_id: $userId) {
+    id
+    meta_key
+    meta_value
+    position
+  }
+}
+```
+
+Use `updateUserMeta(id:, input:)` to change a row and `deleteUserMeta(id:)` to remove it. The `User.userMeta` field returns the same metadata when selecting a user.
+
+### Create an organization and assign a user
+
+```graphql
+mutation CreateOrganization($input: OrganizationInput!) {
+  createOrganization(input: $input) {
+    id
+    name
+    slug
+    description
+  }
+}
+```
+
+```json
+{
+  "input": {
+    "name": "North District Education Agency",
+    "slug": "north-district-education",
+    "description": "Regional education organization"
+  }
+}
+```
+
+Use the returned organization ID and a user ID to create or update that user's membership:
+
+```graphql
+mutation AssignUser($userId: ID!, $organizationId: ID!) {
+  assignUserToOrganization(
+    user_id: $userId
+    organization_id: $organizationId
+    role: "administrator"
+    title: "Director"
+  ) {
+    id
+    role
+    title
+    user { id name email }
+    organization { id name }
+  }
+}
+```
+
+`organizations` lists organizations, `organization(id:)` loads one and its memberships, and `User.organizationMemberships` loads memberships from a user. Use `removeUserFromOrganization(user_id:, organization_id:)` to remove a membership. `updateOrganization(id:, input:)` and `deleteOrganization(id:)` manage organizations; deleting an organization also deletes its memberships.
+
 ## LMS authoring workflow
 
 Run these in order. Save ids from responses for the next steps.

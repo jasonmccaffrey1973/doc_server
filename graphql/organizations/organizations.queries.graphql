@@ -1,0 +1,6 @@
+extend type Query {
+  organizations: [Organization!]!
+    @field(resolver: "App\\GraphQL\\Organizations\\Queries\\OrganizationsQuery")
+  organization(id: ID!): Organization
+    @field(resolver: "App\\GraphQL\\Organizations\\Queries\\OrganizationQuery")
+}

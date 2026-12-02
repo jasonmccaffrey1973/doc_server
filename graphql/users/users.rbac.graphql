@@ -1,0 +1,46 @@
+type Role {
+  id: ID!
+  key: String!
+  label: String!
+  description: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type UserRoleOverride {
+  id: ID!
+  user_id: ID!
+  permission_key: String!
+  is_allowed: Boolean!
+  reason: String
+  created_by_user_id: ID
+  createdByUser: User @belongsTo(relation: "createdByUser")
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+input UpsertUserRoleOverrideInput {
+  user_id: ID!
+  permission_key: String!
+  is_allowed: Boolean!
+  reason: String
+}
+
+extend type User {
+  roles: [Role!]! @belongsToMany
+  roleOverrides: [UserRoleOverride!]! @hasMany(relation: "roleOverrides")
+}
+
+extend type Query {
+  roles: [Role!]! @field(resolver: "App\\GraphQL\\Users\\Queries\\RolesQuery")
+}
+
+extend type Mutation {
+  upsertUserRoles(user_id: ID!, role_ids: [ID!]!): [Role!]!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\UpsertUserRolesMutation")
+  upsertUserRoleOverride(input: UpsertUserRoleOverrideInput!): UserRoleOverride!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\UpsertUserRoleOverrideMutation")
+  deleteUserRoleOverride(id: ID!): Boolean!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\DeleteUserRoleOverrideMutation")
+}
+

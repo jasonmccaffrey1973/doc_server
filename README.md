@@ -276,7 +276,7 @@ For copy/paste request examples and workflow order, see `graphql/graphiql-exampl
 
 - `organizations` stores organization names, optional unique slugs, and descriptions. `user_organizations` links users to organizations, with optional membership `role` and `title`; each user can have one membership row per organization.
 - GraphQL queries: `userMetadata(user_id)`, `User.userMeta`, `organizations`, `organization(id)`.
-- GraphQL mutations: `createAdminUser`, `updateAdminUser`, `deleteAdminUsers`, `createUserMeta`, `updateUserMeta`, `deleteUserMeta`, `createOrganization`, `updateOrganization`, `deleteOrganization`, `assignUserToOrganization`, and `removeUserFromOrganization`.
+- GraphQL mutations: `createAdminUser`, `updateAdminUser`, `deleteAdminUsers`, `mergeAdminUsers`, `createUserMeta`, `updateUserMeta`, `deleteUserMeta`, `createOrganization`, `updateOrganization`, `deleteOrganization`, `assignUserToOrganization`, and `removeUserFromOrganization`.
 - These user administration, metadata, and organization operations require an authenticated Sanctum user whose email is listed in the backend `ADMIN_USER_EMAILS` environment variable. The allow-list is empty by default, so configure it before using these operations. For example: `ADMIN_USER_EMAILS=admin@example.com,another-admin@example.com`.
 - The migrations are applied with the normal `php artisan migrate` command. Deleting a user or organization cascades its metadata or membership rows.
 - GraphiQL at `/graphiql` targets `/graphql` and reads the active Lighthouse schema through introspection. The added operations appear in its documentation explorer; no separate GraphiQL schema file or setting needs updating.

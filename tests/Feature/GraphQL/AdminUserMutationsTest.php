@@ -112,3 +112,45 @@ test('admin delete removes multiple users and rejects deleting the current user'
 
     $this->assertDatabaseHas('users', ['id' => $admin->id]);
 });
+
+test('admin merge transfers identity, metadata, and removes source users atomically', function () {
+    $admin = User::factory()->create(['email' => 'admin@example.test']);
+    $this->actingAs($admin, 'sanctum');
+
+    $target = User::factory()->create(['name' => 'Target User', 'username' => 'target_one', 'email' => 'target1@example.test']);
+    $source = User::factory()->create(['name' => 'Source User', 'username' => 'source_two', 'email' => 'source2@example.test']);
+
+    $query = 'mutation MergeAdminUsers($targetUserId: ID!, $sourceUserIds: [ID!]!, $input: AdminMergeUsersInput!) {
+        mergeAdminUsers(targetUserId: $targetUserId, sourceUserIds: $sourceUserIds, input: $input) {
+            id
+            name
+            username
+            email
+        }
+    }';
+
+    $response = $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => [
+            'targetUserId' => $target->id,
+            'sourceUserIds' => [$source->id],
+            'input' => [
+                'name' => 'Merged Name',
+                'username' => 'source_two',
+                'email' => 'source2@example.test',
+                'meta' => [
+                    ['meta_key' => 'profile.phone', 'meta_value' => '555-0100', 'position' => 0],
+                ],
+            ],
+        ],
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.mergeAdminUsers.id', $target->id)
+        ->assertJsonPath('data.mergeAdminUsers.name', 'Merged Name')
+        ->assertJsonPath('data.mergeAdminUsers.username', 'source_two')
+        ->assertJsonPath('data.mergeAdminUsers.email', 'source2@example.test');
+
+    $this->assertDatabaseMissing('users', ['id' => $source->id]);
+    $this->assertDatabaseHas('user_meta', ['user_id' => $target->id, 'meta_key' => 'profile.phone']);
+});

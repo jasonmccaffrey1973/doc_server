@@ -989,6 +989,38 @@ Variables:
 
 Requires an authenticated Sanctum user whose email is listed in `ADMIN_USER_EMAILS`. Users cannot delete their own account.
 
+### 4) Merge multiple users into a surviving user (admin)
+
+```graphql
+mutation MergeAdminUsers($targetUserId: ID!, $sourceUserIds: [ID!]!, $input: AdminMergeUsersInput!) {
+  mergeAdminUsers(targetUserId: $targetUserId, sourceUserIds: $sourceUserIds, input: $input) {
+    id
+    name
+    username
+    email
+  }
+}
+```
+
+Variables:
+
+```json
+{
+  "targetUserId": "TARGET_USER_UUID",
+  "sourceUserIds": ["SOURCE_USER_UUID"],
+  "input": {
+    "name": "Pat Smith",
+    "username": "pat_smith",
+    "email": "pat@example.test",
+    "meta": [
+      { "meta_key": "profile.phone", "meta_value": "555-0100", "position": 0 }
+    ],
+    "role_ids": [],
+    "role_overrides": []
+  }
+}
+```
+
 ## Logout
 
 ```graphql

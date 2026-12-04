@@ -12,6 +12,27 @@ input AdminUpdateUserInput {
   email: String!
 }
 
+input AdminMergeUserMetaInput {
+  meta_key: String!
+  meta_value: JSON!
+  position: Int
+}
+
+input AdminMergeUserRoleOverrideInput {
+  permission_key: String!
+  is_allowed: Boolean!
+  reason: String
+}
+
+input AdminMergeUsersInput {
+  name: String!
+  username: String!
+  email: String!
+  meta: [AdminMergeUserMetaInput!]
+  role_ids: [ID!]
+  role_overrides: [AdminMergeUserRoleOverrideInput!]
+}
+
 extend type Mutation {
   createAdminUser(input: AdminCreateUserInput!): User!
     @field(resolver: "App\\GraphQL\\Users\\Mutations\\CreateAdminUserMutation")
@@ -21,4 +42,7 @@ extend type Mutation {
 
   deleteAdminUsers(ids: [ID!]!): DeleteResult!
     @field(resolver: "App\\GraphQL\\Users\\Mutations\\DeleteAdminUsersMutation")
+
+  mergeAdminUsers(targetUserId: ID!, sourceUserIds: [ID!]!, input: AdminMergeUsersInput!): User!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\MergeAdminUsersMutation")
 }

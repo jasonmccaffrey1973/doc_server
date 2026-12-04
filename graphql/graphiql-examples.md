@@ -94,12 +94,58 @@ Variables:
 {
   "input": {
     "user_id": "USER_UUID",
-    "meta_key": "phone",
-    "meta_value": {
-      "number": "+1-555-0100",
-      "type": "mobile",
-      "primary": true
-    },
+    "meta_key": "profile.phone_numbers",
+    "meta_value": [
+      {
+        "type": "mobile",
+        "customType": "",
+        "number": "5551234567",
+        "isPrimary": true,
+        "isDefault": true,
+        "archived": false
+      }
+    ],
+    "position": 0
+  }
+}
+```
+
+Create/update preferred summary phone (legacy/backward-compatible field):
+
+```json
+{
+  "input": {
+    "user_id": "USER_UUID",
+    "meta_key": "profile.phone",
+    "meta_value": "5551234567",
+    "position": 0
+  }
+}
+```
+
+Create/update addresses:
+
+```json
+{
+  "input": {
+    "user_id": "USER_UUID",
+    "meta_key": "profile.addresses",
+    "meta_value": [
+      {
+        "type": "primary",
+        "customType": "",
+        "street": "123 Main St",
+        "address2": "Apt 4",
+        "city": "Nashville",
+        "state": "TN",
+        "zip": "37201",
+        "postalCode": "37201",
+        "country": "US",
+        "isPrimary": true,
+        "isDefault": true,
+        "archived": false
+      }
+    ],
     "position": 0
   }
 }

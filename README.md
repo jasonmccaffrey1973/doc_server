@@ -236,6 +236,38 @@ For copy/paste request examples and workflow order, see `graphql/graphiql-exampl
 #### User metadata and organizations
 
 - `user_meta` stores repeatable user-defined values as PostgreSQL `JSONB`, keyed by `meta_key` and ordered by `position`. Use it for optional details such as multiple phone numbers or addresses. It is intentionally flexible; fields that need frequent relational filtering should use dedicated tables.
+- Current profile contact keys consumed by the React admin user form:
+  - `profile.phone` (string): preferred/primary phone summary value
+  - `profile.phone_numbers` (JSON array): repeatable phone entries
+  - `profile.addresses` (JSON array): repeatable address entries
+- Example `profile.phone_numbers` item:
+  ```json
+  {
+    "type": "mobile",
+    "customType": "",
+    "number": "5551234567",
+    "isPrimary": true,
+    "isDefault": true,
+    "archived": false
+  }
+  ```
+- Example `profile.addresses` item:
+  ```json
+  {
+    "type": "primary",
+    "customType": "",
+    "street": "123 Main St",
+    "address2": "Apt 4",
+    "city": "Nashville",
+    "state": "TN",
+    "zip": "37201",
+    "postalCode": "37201",
+    "country": "US",
+    "isPrimary": true,
+    "isDefault": true,
+    "archived": false
+  }
+  ```
 - `organizations` stores organization names, optional unique slugs, and descriptions. `user_organizations` links users to organizations, with optional membership `role` and `title`; each user can have one membership row per organization.
 - GraphQL queries: `userMetadata(user_id)`, `User.userMeta`, `organizations`, `organization(id)`.
 - GraphQL mutations: `createUserMeta`, `updateUserMeta`, `deleteUserMeta`, `createOrganization`, `updateOrganization`, `deleteOrganization`, `assignUserToOrganization`, and `removeUserFromOrganization`.

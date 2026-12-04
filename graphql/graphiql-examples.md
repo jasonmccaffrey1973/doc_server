@@ -968,6 +968,27 @@ query DataGridFacets {
 }
 ```
 
+### 3) Delete one or more users (admin)
+
+```graphql
+mutation DeleteAdminUsers($ids: [ID!]!) {
+  deleteAdminUsers(ids: $ids) {
+    success
+    deletedCount
+  }
+}
+```
+
+Variables:
+
+```json
+{
+  "ids": ["USER_UUID_1", "USER_UUID_2"]
+}
+```
+
+Requires an authenticated Sanctum user whose email is listed in `ADMIN_USER_EMAILS`. Users cannot delete their own account.
+
 ## Logout
 
 ```graphql

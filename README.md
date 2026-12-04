@@ -172,7 +172,9 @@ Resolvers are similarly structured under `App\GraphQL\<Domain>\` (`Queries` and 
 - Query: `users(after: String, first: Int, search: String, filters: [UsersFilter!], sort: UsersSortInput)` returns a Relay-style `UserConnection` (`edges` with `cursor`/`node` and `pageInfo` with `hasNextPage`/`endCursor`). Global `search` is case-insensitive across `name`, `email`, and `username`.
 - Meta query: `usersMeta(search: String, filters: [UsersFilter!], sort: UsersSortInput)` returns `totalCount` and `filteredCount`.
 - Facets query: `dataGridFacets(fields: [String!]!, search: String, filters: [DataGridFilterInput!], facetSearch: String, limit: Int = 50, offset: Int = 0, resource: String = "users")` returns distinct `options` (`value`, `label`, `count`), `totalCount`, and `hasMore` for each allowed field (`name`, `username`, `email`), applying global `search` and active `filters` while excluding each facet's own filter.
+
 - Example queries:
+
 ```graphql
 query GetUsers(
   $first: Int!
@@ -241,6 +243,7 @@ For copy/paste request examples and workflow order, see `graphql/graphiql-exampl
   - `profile.phone_numbers` (JSON array): repeatable phone entries
   - `profile.addresses` (JSON array): repeatable address entries
 - Example `profile.phone_numbers` item:
+
   ```json
   {
     "type": "mobile",
@@ -251,7 +254,9 @@ For copy/paste request examples and workflow order, see `graphql/graphiql-exampl
     "archived": false
   }
   ```
+
 - Example `profile.addresses` item:
+
   ```json
   {
     "type": "primary",
@@ -268,9 +273,10 @@ For copy/paste request examples and workflow order, see `graphql/graphiql-exampl
     "archived": false
   }
   ```
+
 - `organizations` stores organization names, optional unique slugs, and descriptions. `user_organizations` links users to organizations, with optional membership `role` and `title`; each user can have one membership row per organization.
 - GraphQL queries: `userMetadata(user_id)`, `User.userMeta`, `organizations`, `organization(id)`.
-- GraphQL mutations: `createUserMeta`, `updateUserMeta`, `deleteUserMeta`, `createOrganization`, `updateOrganization`, `deleteOrganization`, `assignUserToOrganization`, and `removeUserFromOrganization`.
+- GraphQL mutations: `createAdminUser`, `updateAdminUser`, `deleteAdminUsers`, `createUserMeta`, `updateUserMeta`, `deleteUserMeta`, `createOrganization`, `updateOrganization`, `deleteOrganization`, `assignUserToOrganization`, and `removeUserFromOrganization`.
 - These user administration, metadata, and organization operations require an authenticated Sanctum user whose email is listed in the backend `ADMIN_USER_EMAILS` environment variable. The allow-list is empty by default, so configure it before using these operations. For example: `ADMIN_USER_EMAILS=admin@example.com,another-admin@example.com`.
 - The migrations are applied with the normal `php artisan migrate` command. Deleting a user or organization cascades its metadata or membership rows.
 - GraphiQL at `/graphiql` targets `/graphql` and reads the active Lighthouse schema through introspection. The added operations appear in its documentation explorer; no separate GraphiQL schema file or setting needs updating.
@@ -289,6 +295,7 @@ php artisan test
 The test service listens on port `5433`; `phpunit.xml` selects that connection by default. CI starts its own PostgreSQL service and overrides the port to `5432`. Test migrations and data stay isolated from the development `doc_wrapper` database.
 
 The project also includes Pest, PHPStan, and frontend lint/type checks to keep the codebase consistent.
+
 ## Environment Notes
 
 Typical Laravel environment variables apply. Common ones include:

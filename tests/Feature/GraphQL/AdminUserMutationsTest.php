@@ -83,3 +83,32 @@ test('admin update allows unchanged identity values and rejects values used by a
         ]],
     ])->assertOk()->assertJsonStructure(['errors']);
 });
+
+test('admin delete removes multiple users and rejects deleting the current user', function () {
+    $admin = User::factory()->create(['email' => 'admin@example.test']);
+    $this->actingAs($admin, 'sanctum');
+
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+
+    $query = 'mutation DeleteAdminUsers($ids: [ID!]!) { deleteAdminUsers(ids: $ids) { success deletedCount } }';
+
+    $response = $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['ids' => [$first->id, $second->id]],
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.deleteAdminUsers.success', true)
+        ->assertJsonPath('data.deleteAdminUsers.deletedCount', 2);
+
+    $this->assertDatabaseMissing('users', ['id' => $first->id]);
+    $this->assertDatabaseMissing('users', ['id' => $second->id]);
+
+    $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['ids' => [$admin->id]],
+    ])->assertOk()->assertJsonStructure(['errors']);
+
+    $this->assertDatabaseHas('users', ['id' => $admin->id]);
+});

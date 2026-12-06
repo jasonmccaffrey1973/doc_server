@@ -4,6 +4,7 @@ namespace App\GraphQL\Courses\Mutations;
 
 use App\Models\Lesson;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class DeleteLessonMutation
 {
@@ -16,6 +17,8 @@ class DeleteLessonMutation
             'id' => ['required', 'uuid'],
         ])->validate();
 
-        return (bool) Lesson::query()->whereKey((string) $args['id'])->delete();
+        $lesson = Lesson::query()->findOrFail((string) $args['id']);
+        Gate::authorize('delete', $lesson);
+        return (bool) $lesson->delete();
     }
 }

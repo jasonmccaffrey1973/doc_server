@@ -38,5 +38,6 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->call(AiProviderSeeder::class);
+        $this->call(AuthorizationSeeder::class);
     }
 }

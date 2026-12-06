@@ -88,7 +88,7 @@ class Media extends Model
      */
     public function getUrlAttribute(): string
     {
-        return $this->storageLocation?->getMediaUrl($this->path) ?? '';
+        return $this->storageLocation?->getMediaUrl($this) ?? '';
     }
 
     /**

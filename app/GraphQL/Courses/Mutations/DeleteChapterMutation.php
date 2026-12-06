@@ -4,6 +4,7 @@ namespace App\GraphQL\Courses\Mutations;
 
 use App\Models\Chapter;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class DeleteChapterMutation
 {
@@ -16,6 +17,8 @@ class DeleteChapterMutation
             'id' => ['required', 'uuid'],
         ])->validate();
 
-        return (bool) Chapter::query()->whereKey((string) $args['id'])->delete();
+        $chapter = Chapter::query()->findOrFail((string) $args['id']);
+        Gate::authorize('update', $chapter->course);
+        return (bool) $chapter->delete();
     }
 }

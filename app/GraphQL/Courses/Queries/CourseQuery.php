@@ -3,6 +3,7 @@
 namespace App\GraphQL\Courses\Queries;
 
 use App\Models\Course;
+use Illuminate\Support\Facades\Gate;
 
 class CourseQuery
 {
@@ -11,8 +12,12 @@ class CourseQuery
      */
     public function __invoke(null $_, array $args): ?Course
     {
-        return Course::query()
+        $course = Course::query()
             ->with(['chapters.courseLessons', 'courseLessons.lesson'])
             ->find((string) $args['id']);
+        if ($course !== null) {
+            Gate::authorize('view', $course);
+        }
+        return $course;
     }
 }

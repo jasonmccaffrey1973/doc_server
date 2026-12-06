@@ -4,12 +4,21 @@ namespace App\Providers;
 
 use App\Listeners\LogUserLogin;
 use App\Listeners\LogUserLogout;
+use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\Organization;
+use App\Models\Media;
+use App\Policies\CoursePolicy;
+use App\Policies\LessonPolicy;
+use App\Policies\OrganizationPolicy;
+use App\Policies\MediaPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -30,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->registerEventListeners();
+        Gate::policy(Course::class, CoursePolicy::class);
+        Gate::policy(Lesson::class, LessonPolicy::class);
+        Gate::policy(Organization::class, OrganizationPolicy::class);
+        Gate::policy(Media::class, MediaPolicy::class);
     }
 
     /**

@@ -1016,7 +1016,6 @@ Variables:
       { "meta_key": "profile.phone", "meta_value": "555-0100", "position": 0 }
     ],
     "role_ids": [],
-    "role_overrides": []
   }
 }
 ```

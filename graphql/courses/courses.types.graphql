@@ -1,8 +1,10 @@
 type Course {
   id: ID!
+  organization_id: ID!
   title: String!
   description: String
   status: String!
+  organization: Organization! @belongsTo(relation: "organization")
   chapters: [Chapter!]! @hasMany(relation: "chapters")
   courseLessons: [CourseLesson!]! @hasMany(relation: "courseLessons")
   created_at: DateTime!

@@ -6,6 +6,7 @@ use App\Models\Media;
 use App\Services\MediaService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class UploadMediaMutation
 {
@@ -16,6 +17,7 @@ class UploadMediaMutation
      */
     public function __invoke(null $_, array $args): Media
     {
+        Gate::authorize('create', Media::class);
         Validator::make($args, [
             'file' => ['required', 'file', 'max:512000'], // 500MB max
             'kind' => ['required', 'in:image,video,audio'],

@@ -5,6 +5,7 @@ namespace App\GraphQL\Media\Mutations;
 use App\Models\Media;
 use App\Services\MediaService;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class DeleteMediaMutation
 {
@@ -16,6 +17,7 @@ class DeleteMediaMutation
      */
     public function __invoke(null $_, array $args): array
     {
+        Gate::authorize('viewAny', Media::class);
         Validator::make($args, [
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['required', 'string', 'exists:media,id'],
@@ -25,6 +27,7 @@ class DeleteMediaMutation
         foreach ($args['ids'] as $id) {
             $media = Media::find($id);
             if ($media) {
+                Gate::authorize('delete', $media);
                 $this->mediaService->deleteMedia($media);
                 $deletedCount++;
             }

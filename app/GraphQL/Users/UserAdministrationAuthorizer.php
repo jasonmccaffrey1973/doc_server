@@ -5,9 +5,12 @@ namespace App\GraphQL\Users;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Auth;
+use App\Authorization\AuthorizationService;
 
 class UserAdministrationAuthorizer
 {
+    public function __construct(private readonly AuthorizationService $authorization) {}
+
     public function authorize(): void
     {
         $user = Auth::guard('sanctum')->user();
@@ -15,12 +18,7 @@ class UserAdministrationAuthorizer
             throw new AuthenticationException('Unauthenticated.');
         }
 
-        $allowedEmails = array_map(
-            static fn (string $email): string => mb_strtolower(trim($email)),
-            config('admin.user_emails', [])
-        );
-
-        if (! in_array(mb_strtolower($user->email), $allowedEmails, true)) {
+        if (! $this->authorization->allows($user, 'users.manage')) {
             throw new AuthorizationException('You are not authorized to manage users.');
         }
     }

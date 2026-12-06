@@ -4,6 +4,7 @@ namespace App\GraphQL\Organizations\Mutations;
 
 use App\GraphQL\Users\UserAdministrationAuthorizer;
 use App\Models\Organization;
+use Illuminate\Support\Facades\Gate;
 
 class DeleteOrganizationMutation
 {
@@ -12,8 +13,8 @@ class DeleteOrganizationMutation
     /** @param array{id: string} $args */
     public function __invoke(mixed $root, array $args): bool
     {
-        $this->authorizer->authorize();
-
-        return (bool) Organization::query()->findOrFail($args['id'])->delete();
+        $organization = Organization::query()->findOrFail($args['id']);
+        Gate::authorize('delete', $organization);
+        return (bool) $organization->delete();
     }
 }

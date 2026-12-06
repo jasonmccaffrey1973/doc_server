@@ -2,18 +2,18 @@
 
 namespace App\GraphQL\Organizations\Queries;
 
-use App\GraphQL\Users\UserAdministrationAuthorizer;
 use App\Models\Organization;
+use Illuminate\Support\Facades\Gate;
 
 class OrganizationQuery
 {
-    public function __construct(private readonly UserAdministrationAuthorizer $authorizer) {}
-
     /** @param array{id: string} $args */
     public function __invoke(mixed $root, array $args): ?Organization
     {
-        $this->authorizer->authorize();
-
-        return Organization::query()->find($args['id']);
+        $organization = Organization::query()->find($args['id']);
+        if ($organization !== null) {
+            Gate::authorize('view', $organization);
+        }
+        return $organization;
     }
 }

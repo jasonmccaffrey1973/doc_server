@@ -4,6 +4,7 @@ namespace App\GraphQL\Courses\Mutations;
 
 use App\Models\Lesson;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class UpdateLessonMutation
 {
@@ -19,6 +20,7 @@ class UpdateLessonMutation
         ])->validate();
 
         $lesson = Lesson::query()->findOrFail((string) $args['id']);
+        Gate::authorize('update', $lesson);
 
         $updatingContent = array_key_exists('content', $args['input']);
         $lesson->fill($args['input']);

@@ -4,6 +4,8 @@ namespace App\GraphQL\Courses\Mutations;
 
 use App\Models\Chapter;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
+use App\Models\Course;
 
 class CreateChapterMutation
 {
@@ -19,6 +21,8 @@ class CreateChapterMutation
             'position' => ['required', 'integer', 'min:1'],
         ])->validate();
 
+        $course = Course::query()->findOrFail((string) $args['input']['course_id']);
+        Gate::authorize('update', $course);
         return Chapter::query()->create([
             'course_id' => (string) $args['input']['course_id'],
             'title' => (string) $args['input']['title'],

@@ -18,19 +18,12 @@ input AdminMergeUserMetaInput {
   position: Int
 }
 
-input AdminMergeUserRoleOverrideInput {
-  permission_key: String!
-  is_allowed: Boolean!
-  reason: String
-}
-
 input AdminMergeUsersInput {
   name: String!
   username: String!
   email: String!
   meta: [AdminMergeUserMetaInput!]
   role_ids: [ID!]
-  role_overrides: [AdminMergeUserRoleOverrideInput!]
 }
 
 extend type Mutation {

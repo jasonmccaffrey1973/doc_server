@@ -4,6 +4,7 @@ namespace App\GraphQL\Courses\Queries;
 
 use App\Models\Lesson;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Gate;
 
 class LessonsQuery
 {
@@ -13,6 +14,7 @@ class LessonsQuery
      */
     public function __invoke(null $_, array $args): Collection
     {
+        Gate::authorize('viewAny', Lesson::class);
         $limit = max(1, min(100, (int) ($args['limit'] ?? 25)));
         $offset = max(0, (int) ($args['offset'] ?? 0));
 

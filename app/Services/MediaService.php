@@ -121,9 +121,9 @@ class MediaService
         $path = "media/{$mediaType}/" . date('Y/m/d') . '/' . Str::random(32) . '.' . $extension;
         
         match ($storageLocation->type) {
-            'local' => Storage::disk('public')->put($path, $contents),
-            's3' => Storage::disk('s3')->put($path, $contents, 'public'),
-            'gcs' => Storage::disk('gcs')->put($path, $contents, 'public'),
+            'local' => Storage::disk('local')->put($path, $contents),
+            's3' => Storage::disk('s3')->put($path, $contents),
+            'gcs' => Storage::disk('gcs')->put($path, $contents),
             default => throw new \Exception('Unsupported storage type'),
         };
 
@@ -184,7 +184,7 @@ class MediaService
      */
     private function storeLocal(UploadedFile $file, string $path): string
     {
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('local');
         $disk->putFileAs(dirname($path), $file, basename($path));
         return $path;
     }
@@ -195,7 +195,7 @@ class MediaService
     private function storeS3(UploadedFile $file, string $path, StorageLocation $storageLocation): string
     {
         $disk = Storage::disk('s3');
-        $disk->putFileAs(dirname($path), $file, basename($path), 'public');
+        $disk->putFileAs(dirname($path), $file, basename($path));
         return $path;
     }
 
@@ -205,7 +205,7 @@ class MediaService
     private function storeGCS(UploadedFile $file, string $path, StorageLocation $storageLocation): string
     {
         $disk = Storage::disk('gcs');
-        $disk->putFileAs(dirname($path), $file, basename($path), 'public');
+        $disk->putFileAs(dirname($path), $file, basename($path));
         return $path;
     }
 
@@ -219,7 +219,7 @@ class MediaService
         }
 
         $disk = match ($storageLocation->type) {
-            'local' => Storage::disk('public'),
+            'local' => Storage::disk('local'),
             's3' => Storage::disk('s3'),
             'gcs' => Storage::disk('gcs'),
             default => null,

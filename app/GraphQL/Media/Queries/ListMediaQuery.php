@@ -3,6 +3,7 @@
 namespace App\GraphQL\Media\Queries;
 
 use App\Models\Media;
+use Illuminate\Support\Facades\Gate;
 
 class ListMediaQuery
 {
@@ -12,6 +13,7 @@ class ListMediaQuery
      */
     public function __invoke(null $_, array $args): array
     {
+        Gate::authorize('viewAny', Media::class);
         $query = Media::query();
 
         // Filter by media type/kind if provided

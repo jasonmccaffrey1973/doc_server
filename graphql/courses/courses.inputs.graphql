@@ -1,4 +1,5 @@
 input CreateCourseInput {
+  organization_id: ID!
   title: String!
   description: String
   status: String

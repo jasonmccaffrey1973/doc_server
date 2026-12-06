@@ -4,6 +4,8 @@ namespace App\GraphQL\Media\Mutations;
 
 use App\Models\StorageLocation;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
+use App\Models\Media;
 
 class ConfigureStorageLocationMutation
 {
@@ -12,6 +14,7 @@ class ConfigureStorageLocationMutation
      */
     public function __invoke(null $_, array $args): StorageLocation
     {
+        Gate::authorize('create', Media::class);
         Validator::make($args['input'], [
             'name' => ['required', 'string', 'max:255', 'unique:storage_locations,name'],
             'type' => ['required', 'in:local,s3,gcs'],

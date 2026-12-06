@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Course extends Model
 {
@@ -33,6 +34,7 @@ class Course extends Model
      */
     protected $fillable = [
         'title',
+        'organization_id',
         'description',
         'status',
     ];
@@ -43,6 +45,11 @@ class Course extends Model
     public function chapters(): HasMany
     {
         return $this->hasMany(Chapter::class)->orderBy('position');
+    }
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
     }
 
     /**

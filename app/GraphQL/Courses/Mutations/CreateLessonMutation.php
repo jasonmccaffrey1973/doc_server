@@ -4,6 +4,7 @@ namespace App\GraphQL\Courses\Mutations;
 
 use App\Models\Lesson;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class CreateLessonMutation
 {
@@ -12,6 +13,7 @@ class CreateLessonMutation
      */
     public function __invoke(null $_, array $args): Lesson
     {
+        Gate::authorize('create', Lesson::class);
         Validator::make($args['input'], [
             'title' => ['required', 'string', 'max:255'],
             'content' => ['nullable', 'array'],

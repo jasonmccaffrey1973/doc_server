@@ -155,9 +155,9 @@ class User extends Authenticatable implements PasskeyUser
         return $this->belongsToMany(Role::class, 'user_roles')->withTimestamps();
     }
 
-    /** Get the explicit permission overrides for this user. */
-    public function roleOverrides(): HasMany
+    public function roleAssignments(): HasMany
     {
-        return $this->hasMany(UserRoleOverride::class);
+        return $this->hasMany(UserRoleAssignment::class);
     }
+
 }

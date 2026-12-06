@@ -6,6 +6,7 @@ use App\Models\Media;
 use App\Services\MediaService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class BulkUploadMediaMutation
 {
@@ -16,6 +17,7 @@ class BulkUploadMediaMutation
      */
     public function __invoke(null $_, array $args): array
     {
+        Gate::authorize('create', Media::class);
         Validator::make($args, [
             'files' => ['required', 'array', 'min:1', 'max:50'],
             'files.*' => ['required', 'file', 'max:512000'], // 500MB max per file

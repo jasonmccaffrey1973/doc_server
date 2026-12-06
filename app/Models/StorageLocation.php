@@ -61,14 +61,9 @@ class StorageLocation extends Model
     /**
      * Get the full URL for a media file stored in this location.
      */
-    public function getMediaUrl(string $path): string
+    public function getMediaUrl(Media $media): string
     {
-        return match ($this->type) {
-            'local' => asset('storage/' . $path),
-            's3' => $this->configuration['bucket_url'] . '/' . $path,
-            'gcs' => $this->configuration['bucket_url'] . '/' . $path,
-            default => '',
-        };
+        return route('media.show', $media);
     }
 
     /**

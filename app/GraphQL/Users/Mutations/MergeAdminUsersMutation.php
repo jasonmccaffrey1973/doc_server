@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Models\UserActivity;
 use App\Models\UserMeta;
 use App\Models\UserOrganization;
+use App\Models\Role;
+use App\Models\UserRoleAssignment;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -26,8 +28,7 @@ class MergeAdminUsersMutation
      *     username: string,
      *     email: string,
      *     meta?: list<array{meta_key: string, meta_value: mixed, position?: int|null}>,
-     *     role_ids?: list<string>,
-     *     role_overrides?: list<array{permission_key: string, is_allowed: bool, reason?: string|null}>
+     *     role_ids?: list<string>
      *   }
      * }  $args
      */
@@ -72,7 +73,7 @@ class MergeAdminUsersMutation
                 Rule::unique('users', 'email')->whereNotIn('id', $allInvolvedIds),
             ],
             'role_ids' => ['sometimes', 'array'],
-            'role_ids.*' => ['required', 'string', 'exists:roles,id'],
+            'role_ids.*' => ['required', 'string', Rule::exists('roles', 'id')->where('role_type', 'system')],
         ])->validate();
 
         /** @var User $mergedUser */
@@ -101,6 +102,23 @@ class MergeAdminUsersMutation
             }
 
             $sourceUsers = User::query()->whereIn('id', $sourceUserIds)->get();
+            $sourceAssignments = UserRoleAssignment::query()->whereIn('user_id', $sourceUserIds)->get();
+            foreach ($sourceAssignments as $assignment) {
+                UserRoleAssignment::query()->firstOrCreate([
+                    'user_id' => $targetUser->id,
+                    'role_id' => $assignment->role_id,
+                    'scope_type' => $assignment->scope_type,
+                    'scope_id' => $assignment->scope_id,
+                ], [
+                    'status' => $assignment->status,
+                    'starts_at' => $assignment->starts_at,
+                    'expires_at' => $assignment->expires_at,
+                    'assigned_by' => $assignment->assigned_by,
+                    'revoked_by' => $assignment->revoked_by,
+                    'revoked_at' => $assignment->revoked_at,
+                ]);
+            }
+
             foreach ($sourceUsers as $sourceUser) {
                 $sourceUser->delete();
             }
@@ -129,16 +147,15 @@ class MergeAdminUsersMutation
 
             if (array_key_exists('role_ids', $input) && is_array($input['role_ids'])) {
                 $targetUser->roles()->sync($input['role_ids']);
-            }
-
-            if (array_key_exists('role_overrides', $input) && is_array($input['role_overrides'])) {
-                $targetUser->roleOverrides()->delete();
-                foreach ($input['role_overrides'] as $override) {
-                    $targetUser->roleOverrides()->create([
-                        'permission_key' => $override['permission_key'],
-                        'is_allowed' => $override['is_allowed'],
-                        'reason' => $override['reason'] ?? null,
-                        'created_by_user_id' => $currentUserId,
+                $systemRoleIds = Role::query()->whereIn('id', $input['role_ids'])
+                    ->where('role_type', 'system')->pluck('id')->all();
+                $targetUser->roleAssignments()->where('scope_type', 'global')->delete();
+                foreach ($systemRoleIds as $roleId) {
+                    $targetUser->roleAssignments()->create([
+                        'role_id' => $roleId,
+                        'scope_type' => 'global',
+                        'status' => 'active',
+                        'assigned_by' => $currentUserId,
                     ]);
                 }
             }

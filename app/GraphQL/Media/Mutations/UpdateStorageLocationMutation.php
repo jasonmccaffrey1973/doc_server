@@ -4,6 +4,8 @@ namespace App\GraphQL\Media\Mutations;
 
 use App\Models\StorageLocation;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
+use App\Models\Media;
 
 class UpdateStorageLocationMutation
 {
@@ -13,6 +15,7 @@ class UpdateStorageLocationMutation
      */
     public function __invoke(null $_, array $args): array
     {
+        Gate::authorize('create', Media::class);
         Validator::make($args, [
             'location' => ['required', 'string', 'exists:storage_locations,id'],
         ])->validate();

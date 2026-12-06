@@ -6,6 +6,7 @@ use App\Models\Chapter;
 use App\Models\ChapterLesson;
 use App\Models\CourseLesson;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class PlaceCourseLessonInChapterMutation
 {
@@ -22,6 +23,7 @@ class PlaceCourseLessonInChapterMutation
 
         $chapter = Chapter::query()->findOrFail((string) $args['input']['chapter_id']);
         $courseLesson = CourseLesson::query()->findOrFail((string) $args['input']['course_lesson_id']);
+        Gate::authorize('update', $courseLesson->course);
 
         Validator::make([
             'course_id' => $courseLesson->course_id,

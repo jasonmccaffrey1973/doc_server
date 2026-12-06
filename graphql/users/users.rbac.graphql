@@ -3,32 +3,50 @@ type Role {
   key: String!
   label: String!
   description: String
+  role_type: String!
+  organization_id: ID
+  is_active: Boolean!
+  permissions: [Permission!]! @belongsToMany
   created_at: DateTime!
   updated_at: DateTime!
 }
 
-type UserRoleOverride {
+type Permission {
+  id: ID!
+  key: String!
+  resource: String!
+  is_delegable: Boolean!
+  is_global_only: Boolean!
+  is_active: Boolean!
+}
+
+type UserRoleAssignment {
   id: ID!
   user_id: ID!
-  permission_key: String!
-  is_allowed: Boolean!
-  reason: String
-  created_by_user_id: ID
-  createdByUser: User @belongsTo(relation: "createdByUser")
+  role_id: ID!
+  role: Role! @belongsTo(relation: "role")
+  scope_type: String!
+  scope_id: ID
+  status: String!
+  starts_at: DateTime
+  expires_at: DateTime
+  assigned_by: ID
+  revoked_by: ID
+  revoked_at: DateTime
   created_at: DateTime!
   updated_at: DateTime!
 }
 
-input UpsertUserRoleOverrideInput {
-  user_id: ID!
-  permission_key: String!
-  is_allowed: Boolean!
-  reason: String
+input CreateCustomRoleInput {
+  organization_id: ID!
+  key: String!
+  label: String!
+  description: String
 }
 
 extend type User {
   roles: [Role!]! @belongsToMany
-  roleOverrides: [UserRoleOverride!]! @hasMany(relation: "roleOverrides")
+  roleAssignments: [UserRoleAssignment!]! @hasMany(relation: "roleAssignments")
 }
 
 extend type Query {
@@ -38,9 +56,13 @@ extend type Query {
 extend type Mutation {
   upsertUserRoles(user_id: ID!, role_ids: [ID!]!): [Role!]!
     @field(resolver: "App\\GraphQL\\Users\\Mutations\\UpsertUserRolesMutation")
-  upsertUserRoleOverride(input: UpsertUserRoleOverrideInput!): UserRoleOverride!
-    @field(resolver: "App\\GraphQL\\Users\\Mutations\\UpsertUserRoleOverrideMutation")
-  deleteUserRoleOverride(id: ID!): Boolean!
-    @field(resolver: "App\\GraphQL\\Users\\Mutations\\DeleteUserRoleOverrideMutation")
+  assignUserRole(user_id: ID!, role_id: ID!, scope_type: String!, scope_id: ID, starts_at: DateTime, expires_at: DateTime): UserRoleAssignment!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\AssignUserRoleMutation")
+  revokeUserRoleAssignment(id: ID!): Boolean!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\RevokeUserRoleAssignmentMutation")
+  createCustomRole(input: CreateCustomRoleInput!): Role!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\CreateCustomRoleMutation")
+  setCustomRolePermissions(role_id: ID!, permission_keys: [String!]!): Role!
+    @field(resolver: "App\\GraphQL\\Users\\Mutations\\SetCustomRolePermissionsMutation")
 }
 

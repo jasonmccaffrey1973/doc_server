@@ -15,9 +15,3 @@ extend type Query {
     sort: UsersSortInput
   ): UsersMeta! @field(resolver: "App\\GraphQL\\Users\\Queries\\UsersMetaQuery")
 }
-
-
-
-
-
-

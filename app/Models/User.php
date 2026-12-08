@@ -20,7 +20,11 @@ use Laravel\Sanctum\HasApiTokens;
 
 /**
  * @property string $id
- * @property string $name
+ * @property string|null $given_name
+ * @property string|null $family_name
+ * @property string|null $suffix
+ * @property string|null $title
+ * @property string|null $name
  * @property string|null $username
  * @property string $email
  * @property Carbon|null $email_verified_at
@@ -32,7 +36,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'username', 'email', 'password'])]
+#[Fillable(['name', 'username', 'email', 'password', 'given_name', 'family_name', 'suffix', 'title'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -64,6 +68,36 @@ class User extends Authenticatable implements PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Get the fillable attributes for name fields.
+     *
+     * @return array<string, string>
+     */
+    public function getFillableAttributes(): array
+    {
+        return [
+            'given_name' => 'string:100',
+            'family_name' => 'string:100',
+            'suffix' => 'string:50',
+            'title' => 'string:50',
+        ];
+    }
+
+    /**
+     * Get the attributes that should be converted to date objects.
+     *
+     * @return array<string, string>
+     */
+    public function getDates(): array
+    {
+        return [
+            'email_verified_at',
+            'two_factor_confirmed_at',
+            'created_at',
+            'updated_at',
         ];
     }
 
@@ -159,5 +193,4 @@ class User extends Authenticatable implements PasskeyUser
     {
         return $this->hasMany(UserRoleAssignment::class);
     }
-
 }

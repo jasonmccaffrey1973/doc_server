@@ -42,7 +42,7 @@ All components have been successfully created, registered, and tested.
 
 ## 🗂️ File Structure
 
-```
+```markdown
 doc_wrapper/
 ├── app/
 │   ├── Models/
@@ -78,11 +78,13 @@ doc_wrapper/
 ## 🚀 Key Features
 
 ### Automatic Activity Logging
+
 ✅ **Page Views** - Every authenticated user request  
 ✅ **Login Events** - When users authenticate  
 ✅ **Logout Events** - When users sign out  
 
 ### Captured Data
+
 ✅ User ID (UUID)  
 ✅ Activity type  
 ✅ Request path & route name  
@@ -95,6 +97,7 @@ doc_wrapper/
 ✅ Device type (Desktop, Mobile, Tablet)  
 
 ### Query Capabilities
+
 ✅ Filter by activity type  
 ✅ Filter by user  
 ✅ Filter by date range  
@@ -107,6 +110,7 @@ doc_wrapper/
 ## 📈 Database Schema
 
 ### user_activities Table
+
 ```sql
 CREATE TABLE user_activities (
   id uuid PRIMARY KEY,
@@ -137,6 +141,7 @@ INDEX idx_user_created_at ON user_activities(user_id, created_at);
 ## 💻 Usage Examples
 
 ### Retrieve User Activities
+
 ```php
 // All activities
 $activities = $user->activities()->get();
@@ -162,6 +167,7 @@ $logins = UserActivity::logins()
 ```
 
 ### Access Activity Data
+
 ```php
 $activity = UserActivity::first();
 
@@ -192,13 +198,17 @@ echo $activity->metadata['device_type']; // Desktop
 ## 🔧 Configuration
 
 ### Middleware (bootstrap/app.php)
+
 The `TrackPageView` middleware is registered in the web middleware stack and will automatically log page views.
 
 ### Event Listeners (AppServiceProvider.php)
+
 Login and logout events are registered in the service provider.
 
 ### Excluding Paths (Optional)
+
 Edit `app/Http/Middleware/TrackPageView.php` to exclude specific paths:
+
 ```php
 if (in_array($request->path(), ['health', 'ping', 'api/*'])) {
     return $next($request);
@@ -210,11 +220,13 @@ if (in_array($request->path(), ['health', 'ping', 'api/*'])) {
 ## 🧪 Testing
 
 ### Run Tests
+
 ```bash
 php artisan test tests/Feature/UserActivityTrackingTest.php
 ```
 
 ### Test Coverage
+
 - ✅ Page view logging
 - ✅ User-activity relationship
 - ✅ Activity retrieval
@@ -245,22 +257,26 @@ php artisan test tests/Feature/UserActivityTrackingTest.php
 ## 🎯 Next Steps
 
 ### Immediate
+
 1. ✅ System is ready to use
 2. Start tracking activities in production
 3. Monitor activity logs
 
 ### Short Term
+
 1. Create GraphQL queries to expose activities
 2. Build an activity dashboard
 3. Add activity analytics views
 
 ### Medium Term
+
 1. Implement activity retention policies
 2. Create user behavior reports
 3. Add more event types
 4. Export activity data
 
 ### Long Term
+
 1. Machine learning for anomaly detection
 2. Advanced analytics and insights
 3. Real-time activity monitoring
@@ -271,6 +287,7 @@ php artisan test tests/Feature/UserActivityTrackingTest.php
 ## 📞 Support
 
 For questions or issues:
+
 1. See `QUICK_START.md` for common usage patterns
 2. See `ACTIVITY_TRACKING.md` for technical details
 3. Review test cases in `tests/Feature/UserActivityTrackingTest.php`

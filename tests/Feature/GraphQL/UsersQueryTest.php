@@ -137,3 +137,38 @@ test('user query returns a single user and metadata by ID', function () {
         ->assertJsonPath('data.user.email', 'jane@example.com')
         ->assertJsonPath('data.user.activities', []);
 });
+
+test('users query supports sorting by LAST_NAME', function () {
+    User::factory()->create(['name' => 'Zoe Adams', 'username' => 'zoe_adams', 'email' => 'zoe@example.com']);
+    User::factory()->create(['name' => 'Aaron Zebra', 'username' => 'aaron_zebra', 'email' => 'aaron@example.com']);
+
+    $query = '
+        query UsersSorted($sort: UsersSortInput) {
+            users(first: 10, sort: $sort) {
+                edges {
+                    node {
+                        name
+                    }
+                }
+            }
+        }
+    ';
+
+    $ascResponse = $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['sort' => ['field' => 'LAST_NAME', 'direction' => 'ASC']],
+    ]);
+
+    $ascResponse->assertOk()
+        ->assertJsonPath('data.users.edges.0.node.name', 'Zoe Adams')
+        ->assertJsonPath('data.users.edges.1.node.name', 'Aaron Zebra');
+
+    $descResponse = $this->postJson('/graphql', [
+        'query' => $query,
+        'variables' => ['sort' => ['field' => 'LAST_NAME', 'direction' => 'DESC']],
+    ]);
+
+    $descResponse->assertOk()
+        ->assertJsonPath('data.users.edges.0.node.name', 'Aaron Zebra')
+        ->assertJsonPath('data.users.edges.1.node.name', 'Zoe Adams');
+});

@@ -19,6 +19,10 @@ extend type User {
   activities: [UserActivity!]! @hasMany
   organizationMemberships: [UserOrganization!]! @hasMany(relation: "organizationMemberships")
   userMeta: [UserMeta!]! @field(resolver: "App\\GraphQL\\Users\\Queries\\UserMetadataQuery")
+  givenName: String @rename(attribute: "given_name")
+  familyName: String @rename(attribute: "family_name")
+  title: String
+  suffix: String
 }
 
 type UsersMeta {

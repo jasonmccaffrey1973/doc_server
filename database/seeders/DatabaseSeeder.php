@@ -14,30 +14,24 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(): void
-    {
-        // User::factory(10)->create();
+public function run(): void
+{
+    $this->call([
+        AdminUserSeeder::class,
+        AiProviderSeeder::class,
+        AuthorizationSeeder::class,
+    ]);
 
-        // Create a single deterministic test user (optional). Commented out to avoid duplicate email issues.
-        // User::factory()->create([
-        //     'name' => 'Test User',
-        //     'username' => 'testuser',
-        //     'email' => 'test@example.com',
-        // ]);
+    // Generate QA users.
+    User::factory(200)->create();
 
-        // Seed 200 random users
-        User::factory(200)->create();
-
-        StorageLocation::firstOrCreate(
-            ['name' => 'Default Local Storage'],
-            [
-                'type' => 'local',
-                'is_default' => true,
-                'configuration' => null,
-            ]
-        );
-
-        $this->call(AiProviderSeeder::class);
-        $this->call(AuthorizationSeeder::class);
-    }
+    StorageLocation::firstOrCreate(
+        ['name' => 'Default Local Storage'],
+        [
+            'type' => 'local',
+            'is_default' => true,
+            'configuration' => null,
+        ]
+    );
+}
 }

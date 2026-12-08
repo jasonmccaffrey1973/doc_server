@@ -5,6 +5,9 @@ enum SortDirection {
 
 enum UsersSortableField {
   NAME
+  GIVEN_NAME
+  FAMILY_NAME
+  TITLE
   EMAIL
   USERNAME
   CREATED_AT

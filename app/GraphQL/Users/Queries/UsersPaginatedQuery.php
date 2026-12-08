@@ -19,6 +19,11 @@ class UsersPaginatedQuery
         'name' => 'name',
         'username' => 'username',
         'email' => 'email',
+        // New name fields
+        'given_name' => 'given_name',
+        'family_name' => 'family_name',
+        'suffix' => 'suffix',
+        'title' => 'title',
     ];
 
     /**
@@ -37,18 +42,30 @@ class UsersPaginatedQuery
 
         // Apply sorting if provided
         if (! empty($args['sort']) && is_array($args['sort']) && ! empty($args['sort']['field'])) {
-            $fieldMap = [
-                'NAME' => 'name',
-                'EMAIL' => 'email',
-                'USERNAME' => 'username',
-                'CREATED_AT' => 'created_at',
-            ];
-            $column = $fieldMap[$args['sort']['field']] ?? null;
-            $direction = $args['sort']['direction'] ?? 'ASC';
-            if ($column) {
-                $query->orderBy($column, $direction);
+            $direction = strtoupper((string) ($args['sort']['direction'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
+
+            if ($args['sort']['field'] === 'LAST_NAME') {
+                $query->orderByRaw("LOWER(REGEXP_REPLACE(TRIM(name), '^.*\\s+', '')) {$direction}");
+                $query->orderBy('name', $direction);
                 $query->orderBy('id', $direction);
                 $hasStableOrder = true;
+            } else {
+                $fieldMap = [
+                    'NAME' => 'name',
+                    'EMAIL' => 'email',
+                    'USERNAME' => 'username',
+                    'CREATED_AT' => 'created_at',
+                    // New name fields
+                    'GIVEN_NAME' => 'given_name',
+                    'FAMILY_NAME' => 'family_name',
+                    'TITLE' => 'title',
+                ];
+                $column = $fieldMap[$args['sort']['field']] ?? null;
+                if ($column) {
+                    $query->orderBy($column, $direction);
+                    $query->orderBy('id', $direction);
+                    $hasStableOrder = true;
+                }
             }
         }
 

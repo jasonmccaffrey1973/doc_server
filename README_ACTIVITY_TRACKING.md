@@ -46,6 +46,14 @@
 ✅ **Performance Metrics** - Response time and HTTP status codes  
 ✅ **Network Info** - IP address and user agent capture  
 
+### User Name Fields Feature
+✅ **given_name** - First name field (up to 100 chars)  
+✅ **family_name** - Last name field (up to 100 chars)  
+✅ **suffix** - Suffix field (up to 50 chars)  
+✅ **title** - Title field (up to 50 chars)  
+✅ **Sorting support** - Order users by any name field  
+✅ **GraphQL integration** - Name fields exposed in GraphQL queries
+
 ### Database
 ✅ **user_activities Table** - Centralized activity storage  
 ✅ **Proper Indexing** - Optimized for query performance  

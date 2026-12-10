@@ -173,6 +173,22 @@ mutation CreateOrganization($input: OrganizationInput!) {
     name
     slug
     description
+    is_global
+    primaryContact { id givenName familyName email }
+    addresses {
+      id
+      type
+      street
+      city
+      state
+      postal_code
+      country
+      is_primary
+      contact_name
+      contact_email
+      contact_phone
+    }
+    availableRoles { id key label }
   }
 }
 ```
@@ -182,7 +198,35 @@ mutation CreateOrganization($input: OrganizationInput!) {
   "input": {
     "name": "North District Education Agency",
     "slug": "north-district-education",
-    "description": "Regional education organization"
+    "description": "Regional education organization",
+    "primary_contact_user_id": "USER_UUID",
+    "addresses": [
+      {
+        "type": "primary",
+        "street": "100 Main St",
+        "city": "Nashville",
+        "state": "TN",
+        "postal_code": "37201",
+        "country": "US",
+        "is_primary": true,
+        "contact_name": "Site Lead",
+        "contact_email": "site@example.com",
+        "contact_phone": "555-0101"
+      }
+    ],
+    "available_role_ids": ["ROLE_UUID"]
+  }
+}
+```
+
+Update which roles can be assigned within an organization (system/global-only roles are reserved for the seeded `Global` organization):
+
+```graphql
+mutation SetOrganizationAvailableRoles($organizationId: ID!, $roleIds: [ID!]!) {
+  setOrganizationAvailableRoles(organization_id: $organizationId, role_ids: $roleIds) {
+    id
+    key
+    label
   }
 }
 ```
@@ -200,13 +244,13 @@ mutation AssignUser($userId: ID!, $organizationId: ID!) {
     id
     role
     title
-    user { id name email }
+    user { id email }
     organization { id name }
   }
 }
 ```
 
-`organizations` lists organizations, `organization(id:)` loads one and its memberships, and `User.organizationMemberships` loads memberships from a user. Use `removeUserFromOrganization(user_id:, organization_id:)` to remove a membership. `updateOrganization(id:, input:)` and `deleteOrganization(id:)` manage organizations; deleting an organization also deletes its memberships.
+`organizations` lists organizations, `organization(id:)` loads one with its `primaryContact`, `addresses`, `availableRoles`, and `memberships`, and `User.organizationMemberships` loads memberships from a user. Use `removeUserFromOrganization(user_id:, organization_id:)` to remove a membership. `updateOrganization(id:, input:)` and `deleteOrganization(id:)` manage organizations (the seeded `is_global` Global organization cannot be deleted); deleting an organization cascades its addresses, available-role links, and memberships.
 
 ## LMS authoring workflow
 

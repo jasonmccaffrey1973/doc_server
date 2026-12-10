@@ -1,8 +1,33 @@
+type OrganizationAddress {
+  id: ID!
+  organization_id: ID!
+  type: String
+  custom_type: String
+  street: String
+  address2: String
+  city: String
+  state: String
+  postal_code: String
+  country: String
+  is_primary: Boolean!
+  archived: Boolean!
+  contact_name: String
+  contact_email: String
+  contact_phone: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
 type Organization {
   id: ID!
   name: String!
   slug: String
   description: String
+  is_global: Boolean!
+  primary_contact_user_id: ID
+  primaryContact: User @belongsTo(relation: "primaryContact")
+  addresses: [OrganizationAddress!]! @hasMany(relation: "addresses")
+  availableRoles: [Role!]! @belongsToMany(relation: "availableRoles")
   memberships: [UserOrganization!]! @hasMany(relation: "memberships")
   created_at: DateTime!
   updated_at: DateTime!

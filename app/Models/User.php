@@ -133,6 +133,14 @@ class User extends Authenticatable implements PasskeyUser
                 ],
             ],
             [
+                'name' => 'Organizations',
+                'visits' => 0,
+                'itemList' => [
+                    ['name' => 'Organizations', 'path' => '/admin/organizations', 'visits' => 0],
+                    ['name' => 'Roles', 'path' => '/admin/roles', 'visits' => 0],
+                ],
+            ],
+            [
                 'name' => 'Documents',
                 'visits' => 0,
                 'itemList' => [

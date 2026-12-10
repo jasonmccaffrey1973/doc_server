@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Organization;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -27,6 +28,20 @@ class AuthorizationSeeder extends Seeder
             'is_active' => true,
         ]);
         $role->permissions()->sync(Permission::query()->pluck('id'));
+
+        $globalOrganization = Organization::query()->firstOrCreate(
+            ['slug' => 'global'],
+            [
+                'name' => 'Global',
+                'description' => 'Global administration organization for system-wide administrators.',
+                'is_global' => true,
+            ]
+        );
+        if (! $globalOrganization->is_global) {
+            $globalOrganization->is_global = true;
+            $globalOrganization->save();
+        }
+        $globalOrganization->availableRoles()->syncWithoutDetaching([$role->id]);
 
         $emails = array_map('mb_strtolower', config('admin.user_emails', []));
         User::query()->whereIn('email', $emails)->each(function (User $user) use ($role): void {

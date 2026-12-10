@@ -1,7 +1,26 @@
+input OrganizationAddressInput {
+  type: String
+  custom_type: String
+  street: String
+  address2: String
+  city: String
+  state: String
+  postal_code: String
+  country: String
+  is_primary: Boolean
+  archived: Boolean
+  contact_name: String
+  contact_email: String
+  contact_phone: String
+}
+
 input OrganizationInput {
   name: String!
   slug: String
   description: String
+  primary_contact_user_id: ID
+  addresses: [OrganizationAddressInput!]
+  available_role_ids: [ID!]
 }
 
 extend type Mutation {
@@ -11,6 +30,8 @@ extend type Mutation {
     @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\UpdateOrganizationMutation")
   deleteOrganization(id: ID!): Boolean!
     @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\DeleteOrganizationMutation")
+  setOrganizationAvailableRoles(organization_id: ID!, role_ids: [ID!]!): [Role!]!
+    @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\SetOrganizationAvailableRolesMutation")
   assignUserToOrganization(user_id: ID!, organization_id: ID!, role: String, title: String): UserOrganization!
     @field(resolver: "App\\GraphQL\\Organizations\\Mutations\\AssignUserToOrganizationMutation")
   removeUserFromOrganization(user_id: ID!, organization_id: ID!): Boolean!

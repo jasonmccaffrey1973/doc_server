@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -27,7 +28,7 @@ use Illuminate\Support\Carbon;
 #[Fillable(['user_id', 'activity_type', 'path', 'route_name', 'method', 'ip_address', 'user_agent', 'metadata', 'response_status', 'response_time_ms'])]
 class UserActivity extends Model
 {
-    use HasUuids;
+    use HasFactory, HasUuids;
 
     protected $table = 'user_activities';
 

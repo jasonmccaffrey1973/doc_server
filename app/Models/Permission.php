@@ -10,11 +10,19 @@ class Permission extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['key', 'resource', 'is_delegable', 'is_global_only', 'is_active'];
+    protected $fillable = [
+        'key', 'resource', 'name', 'description', 'page_key', 'category', 'action', 'sort_order',
+        'is_delegable', 'is_global_only', 'is_active',
+    ];
 
     protected function casts(): array
     {
-        return ['is_delegable' => 'boolean', 'is_global_only' => 'boolean', 'is_active' => 'boolean'];
+        return [
+            'sort_order' => 'integer',
+            'is_delegable' => 'boolean',
+            'is_global_only' => 'boolean',
+            'is_active' => 'boolean',
+        ];
     }
 
     public function roles(): BelongsToMany

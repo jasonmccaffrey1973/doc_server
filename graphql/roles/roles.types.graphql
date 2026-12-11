@@ -1,0 +1,55 @@
+enum PermissionEffect {
+  ALLOW
+  DENY
+}
+
+extend type Permission {
+  name: String
+  description: String
+  page_key: String
+  category: String
+  action: String
+  sort_order: Int!
+}
+
+extend type Role {
+  slug: String
+  scope: String!
+  is_system: Boolean!
+  created_by: ID
+  permissionAssignments: [RolePermission!]!
+    @field(resolver: "App\\GraphQL\\Roles\\Queries\\RolePermissionAssignmentsResolver")
+}
+
+type RolePermission {
+  permission: Permission!
+  effect: PermissionEffect!
+}
+
+type OrganizationRolesGroup {
+  organization: Organization!
+  roles: [Role!]!
+}
+
+type RolesGrouped {
+  globalRoles: [Role!]!
+  organizations: [OrganizationRolesGroup!]!
+}
+
+input PermissionAssignmentInput {
+  permission_key: String!
+  effect: PermissionEffect!
+}
+
+input CreateRoleInput {
+  organization_id: ID
+  key: String!
+  label: String!
+  description: String
+}
+
+input UpdateRoleInput {
+  label: String
+  description: String
+  is_active: Boolean
+}

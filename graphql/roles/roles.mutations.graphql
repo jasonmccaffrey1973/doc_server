@@ -1,0 +1,10 @@
+extend type Mutation {
+  createRole(input: CreateRoleInput!): Role!
+    @field(resolver: "App\\GraphQL\\Roles\\Mutations\\CreateRoleMutation")
+  updateRole(id: ID!, input: UpdateRoleInput!): Role!
+    @field(resolver: "App\\GraphQL\\Roles\\Mutations\\UpdateRoleMutation")
+  updateRolePermissions(role_id: ID!, permissions: [PermissionAssignmentInput!]!): Role!
+    @field(resolver: "App\\GraphQL\\Roles\\Mutations\\UpdateRolePermissionsMutation")
+  deleteRole(id: ID!): Boolean!
+    @field(resolver: "App\\GraphQL\\Roles\\Mutations\\DeleteRoleMutation")
+}

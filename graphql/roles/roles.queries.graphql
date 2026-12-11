@@ -1,0 +1,8 @@
+extend type Query {
+  rolesGroupedByScope: RolesGrouped!
+    @field(resolver: "App\\GraphQL\\Roles\\Queries\\RolesGroupedByScopeQuery")
+  role(id: ID!): Role!
+    @field(resolver: "App\\GraphQL\\Roles\\Queries\\SingleRoleQuery")
+  permissions: [Permission!]!
+    @field(resolver: "App\\GraphQL\\Roles\\Queries\\PermissionsQuery")
+}

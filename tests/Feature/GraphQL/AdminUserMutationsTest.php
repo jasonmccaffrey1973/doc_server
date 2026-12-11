@@ -1,12 +1,14 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\AuthorizationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['admin.user_emails' => ['admin@example.test']]);
+    $this->seed(AuthorizationSeeder::class);
 });
 
 test('user administration queries reject unauthenticated requests', function () {
@@ -30,9 +32,7 @@ test('user administration rejects authenticated users outside the email allow-li
 });
 
 test('admin create creates a user without issuing an authentication token', function () {
-    $admin = new User;
-    $admin->forceFill(['email' => 'admin@example.test']);
-    $this->actingAs($admin, 'sanctum');
+    $admin = actingAsSystemAdmin();
 
     $response = $this->postJson('/graphql', [
         'query' => 'mutation CreateAdminUser($input: AdminCreateUserInput!) { createAdminUser(input: $input) { id name username email } }',
@@ -55,9 +55,7 @@ test('admin create creates a user without issuing an authentication token', func
 });
 
 test('admin update allows unchanged identity values and rejects values used by another user', function () {
-    $admin = new User;
-    $admin->forceFill(['email' => 'admin@example.test']);
-    $this->actingAs($admin, 'sanctum');
+    $admin = actingAsSystemAdmin();
 
     $target = User::factory()->create(['username' => 'update_target', 'email' => 'target@example.test']);
     User::factory()->create(['username' => 'other_user', 'email' => 'other@example.test']);
@@ -85,8 +83,7 @@ test('admin update allows unchanged identity values and rejects values used by a
 });
 
 test('admin delete removes multiple users and rejects deleting the current user', function () {
-    $admin = User::factory()->create(['email' => 'admin@example.test']);
-    $this->actingAs($admin, 'sanctum');
+    $admin = actingAsSystemAdmin();
 
     $first = User::factory()->create();
     $second = User::factory()->create();
@@ -114,8 +111,7 @@ test('admin delete removes multiple users and rejects deleting the current user'
 });
 
 test('admin merge transfers identity, metadata, and removes source users atomically', function () {
-    $admin = User::factory()->create(['email' => 'admin@example.test']);
-    $this->actingAs($admin, 'sanctum');
+    $admin = actingAsSystemAdmin();
 
     $target = User::factory()->create(['name' => 'Target User', 'username' => 'target_one', 'email' => 'target1@example.test']);
     $source = User::factory()->create(['name' => 'Source User', 'username' => 'source_two', 'email' => 'source2@example.test']);

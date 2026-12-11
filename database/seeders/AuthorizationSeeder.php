@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Authorization\PermissionRegistry;
 use App\Models\Organization;
 use App\Models\Permission;
 use App\Models\Role;
@@ -12,9 +13,14 @@ class AuthorizationSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (config('authorization.permissions', []) as $key => $definition) {
+        foreach (PermissionRegistry::permissions() as $key => $definition) {
             Permission::query()->updateOrCreate(['key' => $key], [
                 'resource' => $definition['resource'],
+                'name' => $definition['name'] ?? null,
+                'page_key' => $definition['page_key'] ?? $definition['resource'],
+                'category' => $definition['category'] ?? null,
+                'action' => $definition['action'] ?? null,
+                'sort_order' => $definition['sort_order'] ?? 0,
                 'is_delegable' => ! ($definition['global_only'] ?? false),
                 'is_global_only' => $definition['global_only'] ?? false,
                 'is_active' => true,
@@ -22,9 +28,12 @@ class AuthorizationSeeder extends Seeder
         }
 
         $role = Role::query()->firstOrCreate(['key' => 'system_administrator'], [
+            'slug' => 'system_administrator',
             'label' => 'System administrator',
             'description' => 'Full application access.',
             'role_type' => 'system',
+            'scope' => 'global',
+            'is_system' => true,
             'is_active' => true,
         ]);
         $role->permissions()->sync(Permission::query()->pluck('id'));

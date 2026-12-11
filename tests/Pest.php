@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Role;
+use App\Models\User;
+use App\Models\UserRoleAssignment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,7 +18,7 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -47,4 +50,29 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Create a persisted administrator holding the protected system_administrator
+ * role and act as them. Replaces the legacy unpersisted allow-list admin,
+ * which cannot pass the deny-by-default authorization checks.
+ */
+function actingAsSystemAdmin(): User
+{
+    $admin = User::factory()->create([
+        'name' => 'System Administrator',
+        'username' => 'system_admin',
+        'email' => 'admin@example.test',
+    ]);
+    $role = Role::query()->where('key', 'system_administrator')->firstOrFail();
+    UserRoleAssignment::query()->create([
+        'user_id' => $admin->id,
+        'role_id' => $role->id,
+        'scope_type' => 'global',
+        'scope_id' => null,
+        'status' => 'active',
+    ]);
+    test()->actingAs($admin, 'sanctum');
+
+    return $admin;
 }

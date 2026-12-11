@@ -1064,6 +1064,177 @@ Variables:
 }
 ```
 
+## Roles & Permissions
+
+Role administration is deny-by-default: your user needs the `admin.roles.*` permissions through an assigned role. The seeded `system_administrator` role (assigned to `ADMIN_USER_EMAILS` users by `AuthorizationSeeder`) grants everything. Permission assignments use explicit `ALLOW`/`DENY` effects; anything not assigned is denied, and `DENY` wins when roles are combined.
+
+### 1) List the permission catalog
+
+```graphql
+query GetPermissions {
+  permissions {
+    key
+    name
+    description
+    page_key
+    category
+    action
+    sort_order
+    is_delegable
+    is_global_only
+  }
+}
+```
+
+### 2) List roles grouped by scope
+
+```graphql
+query GetRolesGrouped {
+  rolesGroupedByScope {
+    globalRoles {
+      id
+      key
+      slug
+      label
+      description
+      is_system
+      is_active
+    }
+    organizations {
+      organization {
+        id
+        name
+      }
+      roles {
+        id
+        label
+        scope
+        is_active
+      }
+    }
+  }
+}
+```
+
+### 3) Get one role with its permission assignments
+
+```graphql
+query GetRole($id: ID!) {
+  role(id: $id) {
+    id
+    key
+    label
+    scope
+    is_system
+    permissionAssignments {
+      permission {
+        key
+        name
+      }
+      effect
+    }
+  }
+}
+```
+
+Variables:
+
+```json
+{
+  "id": "ROLE_UUID"
+}
+```
+
+### 4) Create an organization role
+
+Omit `organization_id` to create a global role.
+
+```graphql
+mutation CreateRole($input: CreateRoleInput!) {
+  createRole(input: $input) {
+    id
+    key
+    label
+    scope
+  }
+}
+```
+
+Variables:
+
+```json
+{
+  "input": {
+    "organization_id": "ORGANIZATION_UUID",
+    "key": "course_manager",
+    "label": "Course Manager",
+    "description": "Manages courses within the organization"
+  }
+}
+```
+
+### 5) Save a role's permission configuration
+
+This replaces the role's complete permission set transactionally. `ALLOW` grants the permission, `DENY` blocks it even if another role allows it. Permissions you omit fall back to the deny-by-default behavior.
+
+```graphql
+mutation UpdateRolePermissions($role_id: ID!, $permissions: [PermissionAssignmentInput!]!) {
+  updateRolePermissions(role_id: $role_id, permissions: $permissions) {
+    id
+    permissionAssignments {
+      permission {
+        key
+      }
+      effect
+    }
+  }
+}
+```
+
+Variables:
+
+```json
+{
+  "role_id": "ROLE_UUID",
+  "permissions": [
+    { "permission_key": "courses.view", "effect": "ALLOW" },
+    { "permission_key": "courses.create", "effect": "ALLOW" },
+    { "permission_key": "courses.delete", "effect": "DENY" }
+  ]
+}
+```
+
+### 6) Update or delete a role
+
+```graphql
+mutation UpdateRole($id: ID!, $input: UpdateRoleInput!) {
+  updateRole(id: $id, input: $input) {
+    id
+    label
+    is_active
+  }
+}
+
+mutation DeleteRole($id: ID!) {
+  deleteRole(id: $id)
+}
+```
+
+Variables:
+
+```json
+{
+  "id": "ROLE_UUID",
+  "input": {
+    "label": "Course Manager",
+    "description": "Updated description",
+    "is_active": true
+  }
+}
+```
+
+Protected system roles (`is_system`) cannot be updated this way or deleted.
+
 ## Logout
 
 ```graphql

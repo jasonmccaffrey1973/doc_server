@@ -1,16 +1,15 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\AuthorizationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['admin.user_emails' => ['admin@example.test']]);
-
-    $admin = new User;
-    $admin->forceFill(['email' => 'admin@example.test']);
-    $this->actingAs($admin, 'sanctum');
+    $this->seed(AuthorizationSeeder::class);
+    actingAsSystemAdmin();
 });
 
 test('users and usersMeta search is case-insensitive', function () {
@@ -52,7 +51,7 @@ test('users and usersMeta search is case-insensitive', function () {
     $response->assertOk()
         ->assertJsonCount(1, 'data.users.edges')
         ->assertJsonPath('data.users.edges.0.node.name', 'Pat Smith')
-        ->assertJsonPath('data.usersMeta.totalCount', 2)
+        ->assertJsonPath('data.usersMeta.totalCount', 3)
         ->assertJsonPath('data.usersMeta.filteredCount', 1);
 });
 
@@ -95,7 +94,7 @@ test('users and usersMeta combine values within a field with OR and across field
         ->assertJsonCount(1, 'data.users.edges')
         ->assertJsonPath('data.users.edges.0.node.name', 'Aimee Kuhlman Sr.')
         ->assertJsonPath('data.users.edges.0.node.email', 'lang.cathrine@example.com')
-        ->assertJsonPath('data.usersMeta.totalCount', 3)
+        ->assertJsonPath('data.usersMeta.totalCount', 4)
         ->assertJsonPath('data.usersMeta.filteredCount', 1);
 });
 
@@ -138,9 +137,21 @@ test('user query returns a single user and metadata by ID', function () {
         ->assertJsonPath('data.user.activities', []);
 });
 
-test('users query supports sorting by LAST_NAME', function () {
-    User::factory()->create(['name' => 'Zoe Adams', 'username' => 'zoe_adams', 'email' => 'zoe@example.com']);
-    User::factory()->create(['name' => 'Aaron Zebra', 'username' => 'aaron_zebra', 'email' => 'aaron@example.com']);
+test('users query supports sorting by FAMILY_NAME', function () {
+    User::factory()->create([
+        'name' => 'Zoe Adams',
+        'given_name' => 'Zoe',
+        'family_name' => 'Adams',
+        'username' => 'zoe_adams',
+        'email' => 'zoe@example.com',
+    ]);
+    User::factory()->create([
+        'name' => 'Aaron Zebra',
+        'given_name' => 'Aaron',
+        'family_name' => 'Zebra',
+        'username' => 'aaron_zebra',
+        'email' => 'aaron@example.com',
+    ]);
 
     $query = '
         query UsersSorted($sort: UsersSortInput) {
@@ -156,19 +167,22 @@ test('users query supports sorting by LAST_NAME', function () {
 
     $ascResponse = $this->postJson('/graphql', [
         'query' => $query,
-        'variables' => ['sort' => ['field' => 'LAST_NAME', 'direction' => 'ASC']],
+        'variables' => ['sort' => ['field' => 'FAMILY_NAME', 'direction' => 'ASC']],
     ]);
 
-    $ascResponse->assertOk()
-        ->assertJsonPath('data.users.edges.0.node.name', 'Zoe Adams')
-        ->assertJsonPath('data.users.edges.1.node.name', 'Aaron Zebra');
+    $ascResponse->assertOk();
+
+    // The persisted system administrator is part of the result set; assert the
+    // relative FAMILY_NAME order of the two created users instead of positions.
+    $ascNames = collect($ascResponse->json('data.users.edges'))->pluck('node.name');
+    expect($ascNames->search('Zoe Adams'))->toBeLessThan($ascNames->search('Aaron Zebra'));
 
     $descResponse = $this->postJson('/graphql', [
         'query' => $query,
-        'variables' => ['sort' => ['field' => 'LAST_NAME', 'direction' => 'DESC']],
+        'variables' => ['sort' => ['field' => 'FAMILY_NAME', 'direction' => 'DESC']],
     ]);
 
-    $descResponse->assertOk()
-        ->assertJsonPath('data.users.edges.0.node.name', 'Aaron Zebra')
-        ->assertJsonPath('data.users.edges.1.node.name', 'Zoe Adams');
+    $descResponse->assertOk();
+    $descNames = collect($descResponse->json('data.users.edges'))->pluck('node.name');
+    expect($descNames->search('Aaron Zebra'))->toBeLessThan($descNames->search('Zoe Adams'));
 });

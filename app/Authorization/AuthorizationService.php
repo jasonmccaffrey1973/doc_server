@@ -5,7 +5,10 @@ namespace App\Authorization;
 use App\Models\Course;
 use App\Models\Organization;
 use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
+use App\Models\UserRoleAssignment;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -60,6 +63,7 @@ class AuthorizationService
     public function allowsAnyCourse(User $user, string $permissionKey): bool
     {
         $ids = $this->visibleCourseIds($user, $permissionKey);
+
         return $ids === null || $ids !== [];
     }
 
@@ -77,6 +81,7 @@ class AuthorizationService
         }
 
         $membershipIds = $user->organizationMemberships()->pluck('organization_id')->all();
+
         return $assignments->filter(fn ($assignment) => $assignment->scope_type === 'organization'
             && in_array($assignment->scope_id, $membershipIds, true)
             && ($assignment->role->role_type === 'system'
@@ -87,6 +92,7 @@ class AuthorizationService
     public function allowsAnyOrganization(User $user, string $permissionKey): bool
     {
         $ids = $this->visibleOrganizationIds($user, $permissionKey);
+
         return $ids === null || $ids !== [];
     }
 
@@ -102,57 +108,85 @@ class AuthorizationService
         }
 
         $assignments = $this->activeAssignments($user, $permission);
+        $allowed = false;
 
         foreach ($assignments as $assignment) {
             if ($this->isGlobalSystemAssignment($assignment)) {
                 return true;
             }
 
-            if ($resource instanceof Organization && $assignment->scope_type === 'organization'
+            if (! $this->appliesTo($user, $assignment, $resource)) {
+                continue;
+            }
+
+            // Explicit deny takes precedence over allow, regardless of assignment order.
+            if ($this->effectFor($assignment, $permission) === 'deny') {
+                return false;
+            }
+
+            $allowed = true;
+        }
+
+        return $allowed;
+    }
+
+    private function appliesTo(User $user, UserRoleAssignment $assignment, ?Model $resource): bool
+    {
+        /** @var Role $role */
+        $role = $assignment->role;
+
+        if ($resource instanceof Organization) {
+            return $assignment->scope_type === 'organization'
                 && $assignment->scope_id === $resource->getKey()
                 && $user->organizationMemberships()->where('organization_id', $resource->getKey())->exists()
-                && ($assignment->role->role_type === 'system'
-                    || $assignment->role->organization_id === $resource->getKey())) {
-                return true;
-            }
+                && ($role->role_type === 'system'
+                    || $role->organization_id === $resource->getKey());
+        }
 
-            if ($resource instanceof Course && $assignment->scope_type === 'course'
+        if ($resource instanceof Course && $resource->organization_id !== null) {
+            if ($assignment->scope_type === 'course'
                 && $assignment->scope_id === $resource->getKey()
-                && $resource->organization_id !== null
                 && $user->organizationMemberships()->where('organization_id', $resource->organization_id)->exists()
-                && ($assignment->role->role_type === 'system'
-                    || ($resource->organization_id !== null
-                        && $assignment->role->organization_id === $resource->organization_id))) {
+                && ($role->role_type === 'system'
+                    || $role->organization_id === $resource->organization_id)) {
                 return true;
             }
 
-            if ($resource instanceof Course && $resource->organization_id !== null
-                && $assignment->scope_type === 'organization'
+            return $assignment->scope_type === 'organization'
                 && $assignment->scope_id === $resource->organization_id
                 && $user->organizationMemberships()->where('organization_id', $resource->organization_id)->exists()
-                && ($assignment->role->role_type === 'system'
-                    || $assignment->role->organization_id === $resource->organization_id)) {
-                return true;
-            }
+                && ($role->role_type === 'system'
+                    || $role->organization_id === $resource->organization_id);
         }
 
         return false;
     }
 
+    private function effectFor(UserRoleAssignment $assignment, Permission $permission): string
+    {
+        $attached = $assignment->role->permissions->firstWhere('id', $permission->id);
+
+        return $attached?->pivot->effect ?? 'allow';
+    }
+
+    /**
+     * @return Collection<int, UserRoleAssignment>
+     */
     private function activeAssignments(User $user, Permission $permission)
     {
         $now = Carbon::now();
+
         return $user->roleAssignments()
             ->where('status', 'active')
             ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
             ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $now))
             ->whereHas('role', fn ($query) => $query->where('is_active', true)
                 ->whereHas('permissions', fn ($permissions) => $permissions->where('permissions.id', $permission->id)))
-            ->with('role')
+            ->with(['role', 'role.permissions' => fn ($permissions) => $permissions->where('permissions.id', $permission->id)])
             ->get();
     }
 
-    private function isGlobalSystemAssignment($assignment): bool
+    private function isGlobalSystemAssignment(UserRoleAssignment $assignment): bool
     {
         return $assignment->scope_type === 'global' && $assignment->scope_id === null
             && $assignment->role->role_type === 'system';

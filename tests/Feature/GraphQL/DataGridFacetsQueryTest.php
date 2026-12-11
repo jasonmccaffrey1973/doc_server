@@ -1,16 +1,15 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\AuthorizationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['admin.user_emails' => ['admin@example.test']]);
-
-    $admin = new User;
-    $admin->forceFill(['email' => 'admin@example.test']);
-    $this->actingAs($admin, 'sanctum');
+    $this->seed(AuthorizationSeeder::class);
+    actingAsSystemAdmin();
 });
 
 test('dataGridFacets returns distinct options with counts and excludes each facet own filter', function () {
@@ -51,7 +50,7 @@ test('dataGridFacets returns distinct options with counts and excludes each face
 
     $response->assertOk()
         ->assertJsonPath('data.dataGridFacets.0.field', 'name')
-        ->assertJsonPath('data.dataGridFacets.0.totalCount', 2)
+        ->assertJsonPath('data.dataGridFacets.0.totalCount', 3)
         ->assertJsonPath('data.dataGridFacets.0.options.0.value', 'Pat Smith')
         ->assertJsonPath('data.dataGridFacets.0.options.0.count', 2)
         ->assertJsonPath('data.dataGridFacets.1.field', 'username')
@@ -142,7 +141,7 @@ test('user selection modes support include, exclude, matching search, and none',
             'includeAll' => true,
             'excludeValues' => ['Pat Smith'],
         ]]],
-    ])->assertOk()->assertJsonPath('data.usersMeta.filteredCount', 2);
+    ])->assertOk()->assertJsonPath('data.usersMeta.filteredCount', 3);
 
     $this->postJson('/graphql', [
         'query' => $query,
@@ -188,7 +187,7 @@ test('dataGridFacets applies other field selections but excludes the requested f
     ]);
 
     $response->assertOk()
-        ->assertJsonPath('data.dataGridFacets.0.totalCount', 2)
+        ->assertJsonPath('data.dataGridFacets.0.totalCount', 3)
         ->assertJsonPath('data.dataGridFacets.1.totalCount', 2)
         ->assertJsonPath('data.dataGridFacets.1.options.0.value', 'pat1@example.com')
         ->assertJsonPath('data.dataGridFacets.1.options.0.count', 1);

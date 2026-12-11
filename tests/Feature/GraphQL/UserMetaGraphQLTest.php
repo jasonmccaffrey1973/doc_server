@@ -2,15 +2,15 @@
 
 use App\Models\User;
 use App\Models\UserMeta;
+use Database\Seeders\AuthorizationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['admin.user_emails' => ['admin@example.test']]);
-    $admin = new User;
-    $admin->forceFill(['email' => 'admin@example.test']);
-    $this->actingAs($admin, 'sanctum');
+    $this->seed(AuthorizationSeeder::class);
+    actingAsSystemAdmin();
 });
 
 test('admin can create, query, update, and delete repeatable user metadata', function () {

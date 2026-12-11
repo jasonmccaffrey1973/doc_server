@@ -2,14 +2,15 @@
 
 namespace App\Models;
 
+use App\Authorization\AuthorizationService;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -102,6 +103,30 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Navigation item names gated by a permission key. Items without an entry
+     * (public pages, and pages whose permissions are not yet registered) stay
+     * visible to everyone until their catalog entries are added.
+     *
+     * @var array<string, string>
+     */
+    private const NAVIGATION_PERMISSIONS = [
+        'Users' => 'users.manage',
+        'Courses' => 'courses.view',
+        'Lessons' => 'lessons.view',
+        'Organizations' => 'organizations.view',
+        'Roles' => 'admin.roles.view',
+        'Editor' => 'lessons.view',
+        'Media Management' => 'media.view',
+    ];
+
+    /**
+     * Lazily computed authorization results for the mapped navigation keys.
+     *
+     * @var array<string, bool>|null
+     */
+    private ?array $navigationPermissionCache = null;
+
+    /**
      * Get the navigation links this user can access.
      *
      * @return array<int, array{name: string, path?: string, itemList?: array<int, array{name: string, path: string, itemList?: array<int, array{name: string, path: string}>}>}>
@@ -121,7 +146,7 @@ class User extends Authenticatable implements PasskeyUser
                     ['name' => 'Settings', 'path' => '/dashboard/settings', 'visits' => 0],
                 ],
             ],
-            ['name' => 'Users', 'path' => '/admin/users','visits' => 0],
+            ['name' => 'Users', 'path' => '/admin/users', 'visits' => 0],
             [
                 'name' => 'Courses',
                 'visits' => 0,
@@ -148,27 +173,113 @@ class User extends Authenticatable implements PasskeyUser
                     ['name' => 'Media Management', 'path' => '/media-manager', 'visits' => 0],
                 ],
             ],
-            ['name' => 'Generated Assets', 
+            ['name' => 'Generated Assets',
                 'visits' => 0,
                 'itemList' => [
                     ['name' => 'Characters', 'path' => '/assets/characters', 'visits' => 0],
                     ['name' => 'Scenes', 'path' => '/assets/scenes', 'visits' => 0],
                     ['name' => 'Equipment', 'path' => '/assets/equipment', 'visits' => 0],
                 ],
-            ]
+            ],
         ];
 
-        return array_values(array_filter($navigation, fn (array $item): bool => $this->canAccessNavigationItem($item)));
+        return collect($navigation)
+            ->map(function (array $item): array {
+                if (! empty($item['itemList'])) {
+                    $item['itemList'] = array_values(array_filter(
+                        $item['itemList'],
+                        fn (array $child): bool => $this->canAccessNavigationItem($child),
+                    ));
+                }
+
+                return $item;
+            })
+            ->filter(fn (array $item): bool => $this->canAccessNavigationItem($item)
+                && (! array_key_exists('itemList', $item) || $item['itemList'] !== []))
+            ->values()
+            ->all();
     }
 
     /**
      * Determine whether the user can access a navigation item.
      *
+     * A group stays visible when at least one of its children is visible.
+     * Items without a path (groups and placeholders) are always accessible.
+     *
      * @param  array{name: string, path?: string, itemList?: array<int, array{name: string, path: string}>}  $item
      */
     protected function canAccessNavigationItem(array $item): bool
     {
-        return true;
+        $children = $item['itemList'] ?? [];
+
+        if ($children !== []) {
+            return collect($children)->contains(fn (array $child): bool => $this->canAccessNavigationItem($child));
+        }
+
+        if (! array_key_exists('path', $item)) {
+            return true;
+        }
+        $permissionKey = self::NAVIGATION_PERMISSIONS[$item['name']] ?? null;
+
+        if ($permissionKey === null) {
+            return true;
+        }
+
+        if ($this->navigationPermissionCache === null) {
+            $this->navigationPermissionCache = [];
+
+            foreach (array_unique(array_values(self::NAVIGATION_PERMISSIONS)) as $key) {
+                $this->navigationPermissionCache[$key] = $this->canUsePermissionAnywhere($key);
+            }
+        }
+
+        return $this->navigationPermissionCache[$permissionKey];
+    }
+
+    /**
+     * Whether the user holds the permission globally, in any organization, or
+     * in any course — matching how the page-level authorizers gate access.
+     *
+     * The allowsAny* helpers ignore pivot deny effects, so each visible
+     * scope is re-checked with allows() to keep deny-precedence intact.
+     */
+    private function canUsePermissionAnywhere(string $permissionKey): bool
+    {
+        $authorization = app(AuthorizationService::class);
+
+        if ($authorization->allows($this, $permissionKey)) {
+            return true;
+        }
+
+        $organizationIds = $authorization->visibleOrganizationIds($this, $permissionKey);
+
+        if ($organizationIds === null) {
+            return true;
+        }
+
+        foreach ($organizationIds as $organizationId) {
+            $organization = Organization::query()->find($organizationId);
+
+            if ($organization !== null && $authorization->allows($this, $permissionKey, $organization)) {
+                return true;
+            }
+        }
+
+        $courseIds = $authorization->visibleCourseIds($this, $permissionKey);
+
+        if ($courseIds === null) {
+            return true;
+        }
+
+        foreach ($courseIds as $courseId) {
+            $course = Course::query()->find($courseId);
+
+            if ($course !== null && $authorization->allows($this, $permissionKey, $course)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
